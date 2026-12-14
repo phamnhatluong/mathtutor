@@ -3,15 +3,16 @@
   position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
+  flex-shrink: 0;
 }
 
 .hdr-music-slot {
-  position: absolute;
-  top: calc(100% + 10px);
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 54;
+  position: static;
+  top: auto;
+  left: auto;
+  transform: none;
+  z-index: auto;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -42,18 +43,22 @@
   position: static;
   width: 38px;
   height: 38px;
-  box-shadow: var(--shadow);
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--surface2);
+  box-shadow: none;
 }
 
 .mt-music-fab:hover {
-  transform: translateY(-1px) scale(1.05);
+  background: var(--surface3, var(--surface2));
+  border-color: var(--line-strong);
 }
 
 .mt-music-fab.is-playing {
   background: var(--accent);
   color: var(--accent-ink);
   border-color: var(--accent);
-  box-shadow: 0 8px 22px color-mix(in srgb, var(--accent) 40%, rgba(0, 0, 0, 0.2));
+  box-shadow: var(--shadow-sm);
 }
 
 .mt-music-fab .mt-music-eq {
@@ -97,13 +102,13 @@
 
 .mt-music-panel {
   position: fixed;
-  top: calc(var(--hdr-h, 58px) + var(--sat, 0px) + 56px);
+  top: calc(var(--hdr-h, 58px) + var(--sat, 0px) + 10px);
   right: 16px;
   left: auto;
   bottom: auto;
   z-index: 56;
   width: min(400px, calc(100vw - 24px));
-  max-height: min(560px, calc(100dvh - var(--hdr-h, 58px) - 76px));
+  max-height: min(560px, calc(100dvh - var(--hdr-h, 58px) - 28px));
   display: flex;
   flex-direction: column;
   padding: 0;
@@ -543,13 +548,15 @@ body.gate .hdr-music-slot {
 
 @media (max-width: 899px) {
   .hdr-music-slot {
-    top: calc(100% + 8px);
+    position: static;
+    top: auto;
   }
   .mt-music-panel {
-    right: 12px;
-    left: 12px;
+    top: calc(var(--hdr-h, 54px) + var(--sat, 0px) + 8px);
+    right: 10px;
+    left: 10px;
     width: auto;
-    max-height: calc(100dvh - var(--hdr-h, 58px) - var(--bnav-h, 64px) - 70px);
+    max-height: calc(100dvh - var(--hdr-h, 54px) - var(--bnav-h, 68px) - var(--sab, 0px) - 36px);
   }
   body.focus:not(.exam-strict) .mt-music-panel {
     max-height: calc(100dvh - 80px);

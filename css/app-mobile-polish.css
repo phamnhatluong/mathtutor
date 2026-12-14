@@ -1,44 +1,62 @@
 /* ==========================================================================
-   app-mobile-polish.css — Native Mobile App Shell & Comprehensive Web UI Polish
-   Guided by Qiaomu UI Learn (mobile sheet, app bar, grouped list, clean surfaces)
-   and Lucian UX/UI Prompt tokens (--ux-*, #041, #228, #426).
+   app-mobile-polish.css — Cross-Device Adaptive Layout & Native Mobile App Shell
+   Loaded last in <head> to unify Desktop, Tablet, Standard Phone & Compact Phone.
    ========================================================================== */
 
-/* 1. Sticky Translucent App Top Bar with Scroll Elevation */
+/* 1. Sticky Translucent App Top Bar & Unified Header Controls */
 .hdr {
-  transition: box-shadow .22s var(--ux-ease, ease), border-color .22s var(--ux-ease, ease), background-color .22s var(--ux-ease, ease);
+  transition: box-shadow .2s var(--ux-ease, ease), border-color .2s var(--ux-ease, ease), background-color .2s var(--ux-ease, ease);
 }
 html.is-scrolled .hdr {
   box-shadow: 0 8px 24px -18px var(--ux-shadow-strong, rgba(15, 23, 42, .28));
   border-bottom-color: var(--line-strong);
 }
+.hdr-in {
+  min-width: 0;
+}
+.hdr-in .search,
+.hdr-in .u429 {
+  flex: 1 1 110px;
+  min-width: 92px;
+}
+.hdr-user-wrap {
+  flex-shrink: 0;
+}
 
-/* 2. Global Web Typography & Refined Bento Surfaces */
+/* 2. Global Web Typography, Reading Measure & Clean Interactive Surfaces */
 main {
+  width: 100%;
+  max-width: 1180px;
+  margin-left: auto;
+  margin-right: auto;
+  box-sizing: border-box;
   scroll-padding-top: calc(var(--hdr-h, 58px) + 18px);
 }
 main h1 {
-  font-size: clamp(1.38rem, 3.6vw, 2.05rem);
-  letter-spacing: -0.025em;
-  line-height: 1.22;
+  font-size: clamp(1.34rem, 3.2vw, 1.98rem);
+  letter-spacing: -0.024em;
+  line-height: 1.24;
+  text-wrap: balance;
 }
 main h2 {
-  font-size: clamp(1.08rem, 2.4vw, 1.35rem);
-  letter-spacing: -0.018em;
+  font-size: clamp(1.06rem, 2.2vw, 1.32rem);
+  letter-spacing: -0.016em;
+  line-height: 1.3;
 }
 .card {
   border-radius: 18px;
-  transition: border-color .2s var(--ux-ease, ease), box-shadow .22s var(--ux-ease, ease), transform .18s var(--ux-ease, ease);
+  min-width: 0;
 }
 .tile {
   border-radius: 18px;
   padding: 15px 16px;
-  transition: transform .18s var(--ux-spring, ease), border-color .2s var(--ux-ease, ease), box-shadow .22s var(--ux-ease, ease), background-color .18s ease;
+  min-width: 0;
+  transition: border-color .18s var(--ux-ease, ease), background-color .18s var(--ux-ease, ease);
 }
 @media (hover: hover) and (pointer: fine) {
-  .tile:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 12px 26px -18px var(--ux-shadow-strong, rgba(15, 23, 42, .25));
+  a.tile:hover {
+    border-color: color-mix(in srgb, var(--accent) 42%, var(--line-strong));
+    background: var(--surface2);
   }
 }
 .btn,
@@ -49,13 +67,13 @@ main h2 {
   -webkit-tap-highlight-color: transparent;
 }
 .btn:active,
-.tile:active,
+a.tile:active,
 .u425-go:active,
 .list-links a:active {
-  transform: scale(0.975);
+  transform: scale(0.98);
 }
 
-/* 3. Horizontal Swipeable Pill & Tab Strips (Mobile App Feel) */
+/* 3. Horizontal Swipeable Pill & Tab Strips */
 .study-style-bar,
 .tabs,
 .seg.scroll {
@@ -72,13 +90,19 @@ main h2 {
 .tabs > *,
 .seg.scroll > button {
   scroll-snap-align: start;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+.study-style-btn {
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
-/* 4. Native Mobile App Bottom Sheet & Grouped Menu List */
+/* 4. Native Bottom Sheet & Grouped Menu Cards */
 .sheet {
   border-radius: 26px 26px 0 0;
   border-top: 1px solid var(--line-strong);
-  padding: 10px 14px calc(var(--sab, 0px) + 20px);
+  padding: 10px 14px calc(var(--sab, 0px) + 22px);
 }
 .sheet::before {
   width: 44px;
@@ -90,7 +114,7 @@ main h2 {
 .sheet .more {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 5px;
 }
 .sheet .more-sec {
   font-size: .72rem;
@@ -113,12 +137,38 @@ main h2 {
 }
 .sheet .more a:active,
 .sheet .more button:active {
-  transform: scale(0.982);
+  transform: scale(0.985);
   background: var(--surface3);
 }
 
-/* 5. Native Mobile Layout Ergonomics (<= 899px Phones & Tablets) */
+/* 5. Tablets & Foldables (640px – 899px: 2-Column Bento + Floating Bottom Dock) */
+@media (min-width: 640px) and (max-width: 899px) {
+  main {
+    padding: 20px 20px calc(var(--bnav-h, 68px) + var(--sab, 0px) + 74px);
+  }
+  .tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .dash {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+  }
+  .dash > .wide {
+    grid-column: 1 / -1;
+  }
+}
+
+/* 6. Mobile & Tablet Shared Shell (< 900px: Notched Dock + Non-Colliding Floating Layers) */
 @media (max-width: 899px) {
+  .bnav.u041-host {
+    display: flex !important;
+    grid-template-columns: none !important;
+    width: 100% !important;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+  }
   .hdr-in {
     height: 54px;
     padding: 0 10px;
@@ -128,12 +178,45 @@ main h2 {
     width: 30px;
     height: 30px;
   }
+  /* Floating Chat FAB: compact, parked cleanly above notched dock, auto-retracts when scrolling down */
+  .fab {
+    width: 44px;
+    height: 44px;
+    right: max(12px, var(--sar, 0px));
+    bottom: calc(var(--bnav-h, 68px) + var(--sab, 0px) + 22px);
+    transition: transform .24s var(--ux-ease, ease), opacity .22s var(--ux-ease, ease), box-shadow .2s ease;
+  }
+  .fab .ico {
+    width: 20px;
+    height: 20px;
+  }
+  html.is-scrolling-down body:not(:has(.mini-chat)) .fab:not(:has(.nav-badge)) {
+    transform: translateY(18px) scale(0.84);
+    opacity: 0;
+    pointer-events: none;
+  }
+  .mini-chat {
+    bottom: calc(var(--bnav-h, 68px) + var(--sab, 0px) + 74px);
+    right: 12px;
+  }
+  .toasts,
+  .toasts.u435 {
+    bottom: calc(var(--bnav-h, 68px) + var(--sab, 0px) + 26px);
+  }
+  .ftr {
+    padding-bottom: calc(var(--bnav-h, 68px) + var(--sab, 0px) + 32px);
+    font-size: .82rem;
+  }
+}
+
+/* 7. Standard & Compact Phones (<= 639px: Single-Column Cards & Full-Width Action Rows) */
+@media (max-width: 639px) {
   main {
-    padding: 14px 12px calc(var(--bnav-h, 64px) + var(--sab, 0px) + 46px);
+    padding: 14px 12px calc(var(--bnav-h, 68px) + var(--sab, 0px) + 88px);
   }
   .hello {
-    padding: 18px 16px;
-    border-radius: 22px;
+    padding: 16px 14px;
+    border-radius: 20px;
   }
   .hello .cta-row {
     display: grid;
@@ -153,24 +236,76 @@ main h2 {
     max-width: 100%;
     padding-bottom: 2px;
   }
-  .dash {
-    gap: 12px;
-  }
-  .tiles {
-    grid-template-columns: 1fr;
+  .page-head {
+    flex-direction: column;
+    align-items: stretch;
     gap: 10px;
   }
-  .toasts {
-    bottom: calc(var(--bnav-h, 64px) + var(--sab, 0px) + 34px);
+  .page-head > .row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    width: 100%;
   }
-  .ftr {
-    padding-bottom: calc(var(--bnav-h, 64px) + var(--sab, 0px) + 34px);
-    font-size: .82rem;
+  .page-head > .row > .btn {
+    flex: 1 1 140px;
+    white-space: nowrap;
+    padding-left: 12px;
+    padding-right: 12px;
+    font-size: .92rem;
+  }
+  .rm-metric-main {
+    flex-wrap: wrap;
+    gap: 10px 14px;
+  }
+  .rm-task-card > .row.sp:last-child {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .rm-task-card > .row.sp:last-child > .btn {
+    flex: 1 1 132px;
+    justify-content: center;
+  }
+  .tiles,
+  .grid.g2,
+  .grid.g3 {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
   }
 }
 
-/* Narrow phones (<= 375px): guarantee zero horizontal overflow */
+/* 8. Narrow Phones (<= 520px: Uncrowd Top App Bar so Search stays wide & legible) */
+@media (max-width: 520px) {
+  /* Palette studio & secondary Register button remain 1 tap away in Thêm / Login screen */
+  #hdr .up-hdr-btn,
+  #hdr .hdr-user-wrap > a.btn[href="#/register"] {
+    display: none;
+  }
+  #hdr .hbtn,
+  #hdr .mt-music-fab.is-under-avatar,
+  #hdr .u447-b {
+    width: 36px;
+    height: 36px;
+    min-width: 36px;
+    border-radius: 11px;
+  }
+  .hdr-in {
+    padding: 0 8px;
+    gap: 5px;
+  }
+}
+
+/* 9. Ultra-Compact Phones (<= 375px: iPhone SE / Mini / Split View) */
 @media (max-width: 375px) {
+  .bnav.u041-host {
+    padding: 0 6px calc(var(--sab, 0px) + 6px) 6px !important;
+  }
+  .u041,
+  .u041-bar,
+  .u041-shadow,
+  .u041-tabs {
+    height: 64px;
+  }
   .u426-cd {
     padding: 14px 4px;
     border-radius: 16px;
@@ -183,15 +318,42 @@ main h2 {
   }
 }
 
-/* 6. Accessibility: Reduced Motion */
+/* 10. Mobile Landscape (Short Viewport <= 500px height) */
+@media (max-height: 500px) and (orientation: landscape) and (max-width: 899px) {
+  .u041,
+  .u041-bar,
+  .u041-shadow,
+  .u041-tabs {
+    height: 54px;
+  }
+  .u041-bub {
+    width: 42px;
+    height: 42px;
+    margin-left: -21px;
+    top: -18px;
+  }
+  .u041-ic {
+    top: 10px;
+  }
+  .u041-tab[aria-selected="true"] .u041-ic {
+    transform: translateY(-20px);
+  }
+  .u041-lab {
+    bottom: 5px;
+    font-size: 9.5px;
+  }
+}
+
+/* 11. Accessibility: Reduced Motion */
 @media (prefers-reduced-motion: reduce) {
   .btn:active,
-  .tile:active,
+  a.tile:active,
   .u425-go:active,
   .list-links a:active,
   .sheet .more a:active,
   .sheet .more button:active,
-  .tile:hover {
+  .fab {
     transform: none !important;
+    transition: none !important;
   }
 }

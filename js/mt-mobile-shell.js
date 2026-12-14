@@ -288,9 +288,22 @@
       if (e.key === 'Escape') dismissTopOverlay(doc);
     });
 
-    // Sticky mobile app-bar elevation state on scroll
+    // Sticky mobile app-bar elevation & auto-retracting floating FAB on downward scroll
+    var lastScrollY = win.scrollY || 0;
     function syncScrollState() {
-      if (rootEl) rootEl.classList.toggle('is-scrolled', (win.scrollY || 0) > 12);
+      var y = Math.max(0, win.scrollY || 0);
+      if (rootEl) {
+        rootEl.classList.toggle('is-scrolled', y > 12);
+        var dy = y - lastScrollY;
+        if (y < 64) {
+          rootEl.classList.remove('is-scrolling-down');
+        } else if (dy > 14) {
+          rootEl.classList.add('is-scrolling-down');
+        } else if (dy < -10) {
+          rootEl.classList.remove('is-scrolling-down');
+        }
+      }
+      lastScrollY = y;
     }
     win.addEventListener('scroll', syncScrollState, { passive: true });
     syncScrollState();

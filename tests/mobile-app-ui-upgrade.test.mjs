@@ -45,4 +45,14 @@ test('Mobile app-like polish CSS and HTML/JS hooks stay synchronized across inde
   const err = fs.readFileSync(path.join(ROOT, '404.html'), 'utf8');
   assert.equal(idx, err, 'index.html and 404.html must remain byte-identical');
   assert.ok(idx.includes('css/app-mobile-polish.css'));
+  assert.ok(
+    idx.indexOf('css/app-mobile-polish.css') > idx.indexOf('css/music-player.css'),
+    'app-mobile-polish.css must load after music-player.css & user-palette.css'
+  );
+
+  // Regression guard: #bnav.u041-host must override nd.css 5-column grid, and music slot must sit inline in header
+  const lucianCss = fs.readFileSync(path.join(ROOT, 'css', 'lucian.css'), 'utf8');
+  assert.ok(lucianCss.includes('grid-template-columns:none!important') && lucianCss.includes('display:flex!important'));
+  const musicCss = fs.readFileSync(path.join(ROOT, 'css', 'music-player.css'), 'utf8');
+  assert.ok(/\.hdr-music-slot\s*\{[^}]*position:\s*static/s.test(musicCss));
 });

@@ -1223,12 +1223,13 @@
     bnEl.innerHTML = '';
     bnEl.appendChild(root);
 
-    var x = 0, v = 0, target = 0, raf = 0;
+    var x = 0, v = 0, target = 0, raf = 0, ro = null;
     function center(t) {
-      return t && t.parentNode ? (t.parentNode.offsetLeft + t.offsetWidth / 2) : 0;
+      if (!t || !t.parentNode || root.offsetWidth < 120) return 0;
+      return t.parentNode.offsetLeft + t.offsetWidth / 2;
     }
     function step() {
-      if (!root.isConnected) { raf = 0; return; }
+      if (!root.isConnected) { if (ro) { ro.disconnect(); ro = null; } raf = 0; return; }
       var a = (target - x) * 0.16 - v * 0.42;
       v += a; x += v;
       bnavPrevX = x;
@@ -1243,8 +1244,9 @@
         t.tabIndex = k === i ? 0 : -1;
       });
       if (focus && tabs[i]) tabs[i].focus();
-      target = center(tabs[i]);
-      if (!target) return;
+      var c = center(tabs[i]);
+      if (!c) return;
+      target = c;
       if (instant || isRM()) {
         x = target; v = 0; bnavPrevX = x;
         root.style.setProperty('--x', x.toFixed(2) + 'px');
@@ -1268,7 +1270,7 @@
     function align(instant) {
       var c = center(tabs[activeIdx]);
       if (!c) return;
-      if (bnavPrevX !== null && !instant && !isRM()) {
+      if (bnavPrevX !== null && bnavPrevX > 0 && !instant && !isRM()) {
         x = bnavPrevX;
         root.style.setProperty('--x', x.toFixed(2) + 'px');
         select(activeIdx, false, false);
@@ -1284,7 +1286,15 @@
         if (bnavLastRef && bnavLastRef.root && bnavLastRef.root.isConnected) bnavLastRef.align();
       });
     }
+    if (typeof ResizeObserver === 'function') {
+      ro = new ResizeObserver(function () {
+        if (!root.isConnected) { ro.disconnect(); return; }
+        align(true);
+      });
+      ro.observe(root);
+    }
     requestAnimationFrame(function () { align(false); });
+    setTimeout(function () { if (root.isConnected) align(true); }, 80);
   };
 
   // =========================================================================
