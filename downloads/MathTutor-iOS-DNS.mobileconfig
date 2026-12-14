@@ -18,7 +18,7 @@
       <key>PayloadDescription</key>
       <string>Cài đặt phím tắt ứng dụng web toàn màn hình MathTutor</string>
       <key>PayloadDisplayName</key>
-      <string>MathTutor Web App</string>
+      <string>MathTutor Web App - ứng dụng khkt của Phạm Nhật Lương</string>
       <key>PayloadIdentifier</key>
       <string>vn.mathtutor.thptqg.webclip</string>
       <key>PayloadType</key>
