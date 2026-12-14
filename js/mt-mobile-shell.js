@@ -232,7 +232,7 @@
     win = win || browserWin || {};
     doc = doc || (win && win.document);
     var rootEl = doc && doc.documentElement;
-    if (!rootEl) return { handled: 'none', rawSat: 0, rawSab: 0 };
+    if (!rootEl) return { handled: 'none', rawSat: 0, rawSab: 0, remSat: 0 };
     env = env || detectEnvironment(win);
 
     if (env.isExpo) {
@@ -241,11 +241,12 @@
       rootEl.style.setProperty('--sab', '0px');
       rootEl.style.setProperty('--sal', '0px');
       rootEl.style.setProperty('--sar', '0px');
-      return { handled: 'both', rawSat: 0, rawSab: 0 };
+      return { handled: 'both', rawSat: 0, rawSab: 0, remSat: 0 };
     }
 
     var rawSat = 0;
     var rawSab = 0;
+    var probeLvh = 0;
     if (doc.body && typeof win.getComputedStyle === 'function') {
       var probe = doc.getElementById('mt-safe-area-probe');
       if (!probe && typeof doc.createElement === 'function') {
@@ -253,7 +254,7 @@
         probe.id = 'mt-safe-area-probe';
         probe.setAttribute('aria-hidden', 'true');
         probe.style.cssText =
-          'position:fixed;top:0;left:0;width:0;height:0;visibility:hidden;pointer-events:none;' +
+          'position:fixed;top:0;left:0;width:0;height:100lvh;box-sizing:content-box;visibility:hidden;pointer-events:none;' +
           'padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);';
         doc.body.appendChild(probe);
       }
@@ -261,40 +262,52 @@
         var cs = win.getComputedStyle(probe);
         rawSat = parseFloat(cs && cs.paddingTop) || 0;
         rawSab = parseFloat(cs && cs.paddingBottom) || 0;
+        probeLvh = parseFloat(cs && cs.height) || 0;
       }
     }
 
-    // Detect pre-inset iOS WebClip (.mobileconfig) / WKWebView where OS already shrank
-    // the WebView below the status bar (physH - viewportH >= rawSat) yet WebKit still
-    // reports non-zero env(safe-area-inset-top / bottom), causing a double white gap.
+    // Compare Display-Zoom-scaled physical screen height against actual WebView frame height (100lvh).
+    // - On edge-to-edge fullscreen / Display-Zoom iPhones, scaledPhysH - frameH < 36 => keep full native --sat/--sab.
+    // - On pre-inset .mobileconfig WebClips, iOS shrinks the WebView by ~44pt top + ~24pt bottom while still
+    //   reporting rawSat (47pt on Notch, 59-62pt on Dynamic Island). Keep remaining (rawSat - estTopHost + 4)
+    //   so Dynamic Island iPhones (59-62pt) always clear the hardware pill without a double 100pt forehead.
     var scr = win.screen || {};
     var sw = Number(scr.width || 0);
     var sh = Number(scr.height || 0);
     var vw = Number(win.innerWidth || (rootEl && rootEl.clientWidth) || 0);
     var vh = Number(maxViewportH || win.innerHeight || (rootEl && rootEl.clientHeight) || 0);
-    var isLand = vw > 0 && vh > 0 && vw > vh;
+    var frameH = probeLvh > 0 ? Math.max(probeLvh, vh) : vh;
+    var isLand = vw > 0 && frameH > 0 && vw > frameH;
+    var physW = (sw > 0 && sh > 0) ? (isLand ? Math.max(sw, sh) : Math.min(sw, sh)) : 0;
     var physH = (sw > 0 && sh > 0) ? (isLand ? Math.min(sw, sh) : Math.max(sw, sh)) : 0;
+    var zoomScale = (physW > 0 && vw > 0 && Math.abs(vw - physW) > 4) ? (vw / physW) : 1;
+    var scaledPhysH = physH * zoomScale;
 
-    if ((env.platform === 'ios' || env.platform === 'android') && rawSat >= 18 && physH > 0 && vh > 0) {
-      var hostInsetTotal = physH - vh;
-      if (hostInsetTotal >= rawSat - 4) {
-        var bottomAlsoHandled = rawSab <= 0 || hostInsetTotal >= (rawSat + Math.min(rawSab, 20) - 4);
-        var mode = bottomAlsoHandled ? 'both' : 'top';
-        rootEl.setAttribute('data-safe-inset-handled', mode);
-        rootEl.style.setProperty('--sat', '0px');
-        if (bottomAlsoHandled) {
-          rootEl.style.setProperty('--sab', '0px');
-        } else {
-          rootEl.style.removeProperty('--sab');
+    if ((env.platform === 'ios' || env.platform === 'android') && rawSat >= 18 && scaledPhysH > 0 && frameH > 0) {
+      var frameShrink = scaledPhysH - frameH;
+      if (frameShrink >= 36) {
+        var estBottomHost = rawSab > 0 ? Math.min(rawSab, 26) : 0;
+        var estTopHost = Math.max(0, Math.min(44, frameShrink - estBottomHost));
+        if (estTopHost >= 20) {
+          var remSat = Math.max(6, Math.ceil(rawSat - estTopHost) + 4);
+          var bottomAlsoHandled = rawSab <= 0 || frameShrink >= (estTopHost + Math.min(rawSab, 20) - 4);
+          var mode = bottomAlsoHandled ? 'both' : 'top';
+          rootEl.setAttribute('data-safe-inset-handled', mode);
+          rootEl.style.setProperty('--sat', remSat + 'px');
+          if (bottomAlsoHandled) {
+            rootEl.style.setProperty('--sab', '0px');
+          } else {
+            rootEl.style.removeProperty('--sab');
+          }
+          return { handled: mode, rawSat: rawSat, rawSab: rawSab, remSat: remSat, scaledPhysH: scaledPhysH, frameH: frameH };
         }
-        return { handled: mode, rawSat: rawSat, rawSab: rawSab, physH: physH, vh: vh };
       }
     }
 
     rootEl.removeAttribute('data-safe-inset-handled');
     rootEl.style.removeProperty('--sat');
     rootEl.style.removeProperty('--sab');
-    return { handled: 'none', rawSat: rawSat, rawSab: rawSab, physH: physH, vh: vh };
+    return { handled: 'none', rawSat: rawSat, rawSab: rawSab, remSat: rawSat, scaledPhysH: scaledPhysH, frameH: frameH };
   }
 
   function init(win) {

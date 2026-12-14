@@ -81,11 +81,11 @@ test('Phone video regressions: #416 scrollable thumb width, page-head column fle
   // 4. mobile.css routes .hdr/.bnav safe padding through calibrated --sat/--sab variables
   assert.ok(/\.hdr\s*\{[^}]*padding-top:\s*var\(--sat,\s*0px\)/s.test(mobileCss));
 
-  // 5. Calibrate safe-area across Expo, pre-inset iOS WebClip, true fullscreen PWA, and regular Safari
+  // 5. Calibrate safe-area across Expo, Dynamic Island / Notch WebClips, Display Zoom, fullscreen PWA, and regular Safari
   const MTMobileShell = (await import('../js/mt-mobile-shell.js')).default;
   assert.equal(typeof MTMobileShell.calibrateSafeAreaInsets, 'function');
 
-  function makeMockEnv({ ua, screenW = 393, screenH = 852, innerW = 393, innerH = 780, sat = 50, sab = 34, expo = false }) {
+  function makeMockEnv({ ua, screenW = 393, screenH = 852, innerW = 393, innerH = 780, lvh = 0, sat = 50, sab = 34, expo = false }) {
     const attrs = new Map();
     const styles = new Map();
     const rootEl = {
@@ -107,6 +107,7 @@ test('Phone video regressions: #416 scrollable thumb width, page-head column fle
       getElementById: (id) => (id === 'mt-safe-area-probe' ? probeEl : null),
       createElement: () => ({ id: '', style: {}, setAttribute: () => {} }),
     };
+    const effLvh = lvh || innerH;
     const win = {
       MT_EXPO_APP: expo,
       navigator: { userAgent: ua, platform: 'iPhone', maxTouchPoints: 5 },
@@ -114,7 +115,7 @@ test('Phone video regressions: #416 scrollable thumb width, page-head column fle
       screen: { width: screenW, height: screenH },
       innerWidth: innerW,
       innerHeight: innerH,
-      getComputedStyle: () => ({ paddingTop: `${sat}px`, paddingBottom: `${sab}px` }),
+      getComputedStyle: () => ({ paddingTop: `${sat}px`, paddingBottom: `${sab}px`, height: `${effLvh}px` }),
       document: doc,
     };
     return { win, doc, attrs, styles };
@@ -122,30 +123,49 @@ test('Phone video regressions: #416 scrollable thumb width, page-head column fle
 
   const iosUa = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_2 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148';
 
-  // Case A: Pre-inset iOS .mobileconfig WebClip (screen 852, WebView 780, leaked sat=50, sab=34) -> zeroes both
-  const clip = makeMockEnv({ ua: iosUa, screenH: 852, innerH: 780, sat: 50, sab: 34 });
-  const resClip = MTMobileShell.calibrateSafeAreaInsets(clip.win, clip.doc);
-  assert.equal(resClip.handled, 'both');
-  assert.equal(clip.styles.get('--sat'), '0px');
-  assert.equal(clip.styles.get('--sab'), '0px');
+  // Case A1: Pre-inset .mobileconfig WebClip on Dynamic Island iPhone 15/16 (screen 852, lvh 780, sat=59, sab=34)
+  // Must keep remSat = 19px (so 45 + 19 = 64pt clears 48-51pt Dynamic Island) while zeroing redundant bottom inset
+  const clipDynamic = makeMockEnv({ ua: iosUa, screenH: 852, innerH: 780, lvh: 780, sat: 59, sab: 34 });
+  const resDynamic = MTMobileShell.calibrateSafeAreaInsets(clipDynamic.win, clipDynamic.doc);
+  assert.equal(resDynamic.handled, 'both');
+  assert.equal(clipDynamic.styles.get('--sat'), '19px');
+  assert.equal(clipDynamic.styles.get('--sab'), '0px');
 
-  // Case B: True edge-to-edge fullscreen PWA (screen 852, WebView 852, sat=59, sab=34) -> keeps native insets
-  const full = makeMockEnv({ ua: iosUa, screenH: 852, innerH: 852, sat: 59, sab: 34 });
+  // Case A2: Pre-inset .mobileconfig WebClip on Notch iPhone 12/13/14 (screen 844, lvh 774, sat=47, sab=34)
+  // Keeps compact 7px top buffer (45 + 7 = 52pt below 34pt Notch) instead of double 94pt white forehead
+  const clipNotch = makeMockEnv({ ua: iosUa, screenW: 390, screenH: 844, innerW: 390, innerH: 774, lvh: 774, sat: 47, sab: 34 });
+  const resNotch = MTMobileShell.calibrateSafeAreaInsets(clipNotch.win, clipNotch.doc);
+  assert.equal(resNotch.handled, 'both');
+  assert.equal(clipNotch.styles.get('--sat'), '7px');
+  assert.equal(clipNotch.styles.get('--sab'), '0px');
+
+  // Case B1: Edge-to-edge fullscreen PWA even when innerHeight reports unobscured 759 < 852 while 100lvh is 852
+  const full = makeMockEnv({ ua: iosUa, screenH: 852, innerH: 759, lvh: 852, sat: 59, sab: 34 });
   const resFull = MTMobileShell.calibrateSafeAreaInsets(full.win, full.doc);
   assert.equal(resFull.handled, 'none');
   assert.equal(full.styles.has('--sat'), false);
   assert.equal(full.styles.has('--sab'), false);
 
+  // Case B2: iPhone with Display Zoom ON (screen 393x852, zoomed viewport 320x694, sat=48) -> must NOT strip --sat!
+  const zoomed = makeMockEnv({ ua: iosUa, screenW: 393, screenH: 852, innerW: 320, innerH: 694, lvh: 694, sat: 48, sab: 28 });
+  const resZoom = MTMobileShell.calibrateSafeAreaInsets(zoomed.win, zoomed.doc);
+  assert.equal(resZoom.handled, 'none');
+  assert.equal(zoomed.styles.has('--sat'), false);
+
   // Case C: Regular Mobile Safari tab (screen 852, WebView 715, sat=0, sab=34) -> keeps bottom inset
-  const saf = makeMockEnv({ ua: iosUa, screenH: 852, innerH: 715, sat: 0, sab: 34 });
+  const saf = makeMockEnv({ ua: iosUa, screenH: 852, innerH: 715, lvh: 797, sat: 0, sab: 34 });
   const resSaf = MTMobileShell.calibrateSafeAreaInsets(saf.win, saf.doc);
   assert.equal(resSaf.handled, 'none');
   assert.equal(saf.styles.has('--sab'), false);
 
   // Case D: Expo React Native SafeAreaView -> zeroes all 4 insets immediately
-  const ex = makeMockEnv({ ua: iosUa, expo: true, screenH: 852, innerH: 759, sat: 59, sab: 34 });
+  const ex = makeMockEnv({ ua: iosUa, expo: true, screenH: 852, innerH: 759, lvh: 759, sat: 59, sab: 34 });
   const resEx = MTMobileShell.calibrateSafeAreaInsets(ex.win, ex.doc);
   assert.equal(resEx.handled, 'both');
   assert.equal(ex.styles.get('--sat'), '0px');
   assert.equal(ex.styles.get('--sab'), '0px');
+
+  // CSS must NOT force --sat: 0px !important on [data-safe-inset-handled] (only on [data-app-shell="expo"])
+  assert.ok(!polishCss.includes('html[data-safe-inset-handled="both"] {\n  --sat: 0px !important;'));
+  assert.ok(!/data-safe-inset-handled[^\n{]*\{\s*--sat:\s*0px\s*!important/s.test(polishCss));
 });
