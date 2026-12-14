@@ -450,7 +450,7 @@
   };
 
   // =========================================================================
-  // #416 — Jelly-spring segmented tabs (replaces App.seg)
+  // #416 — Spring segmented tabs (overflow-x safe thumb + auto-scroll active tab)
   // =========================================================================
   LU.seg = function (items, value, onChange, label) {
     var tl = document.createElement('div');
@@ -465,30 +465,39 @@
 
     var btns = [];
     var cur = 0;
+    var segRo = null;
 
-    function place(idx, dir, instant) {
+    function scrollActiveIntoStrip(b, instant) {
+      if (!b || !tl.clientWidth || tl.scrollWidth <= tl.clientWidth + 2) return;
+      var targetLeft = Math.max(0, Math.min(
+        tl.scrollWidth - tl.clientWidth,
+        b.offsetLeft - (tl.clientWidth - b.offsetWidth) / 2
+      ));
+      try {
+        tl.scrollTo({ left: targetLeft, behavior: (instant || isRM()) ? 'auto' : 'smooth' });
+      } catch (_) {
+        tl.scrollLeft = targetLeft;
+      }
+    }
+
+    function place(idx, instant) {
       var b = btns[idx];
       if (!b || !b.offsetWidth) return;
-      var W = tl.scrollWidth || tl.clientWidth;
       if (instant) { th.style.transition = 'none'; }
-      else {
-        th.style.setProperty('--tl', dir > 0 ? '.62s' : '.38s');
-        th.style.setProperty('--tr', dir > 0 ? '.38s' : '.62s');
-      }
-      th.style.setProperty('--l', b.offsetLeft + 'px');
-      th.style.setProperty('--r', Math.max(4, W - b.offsetLeft - b.offsetWidth) + 'px');
+      th.style.setProperty('--x', b.offsetLeft + 'px');
+      th.style.setProperty('--w', b.offsetWidth + 'px');
       if (instant) { void th.offsetWidth; th.style.transition = ''; }
     }
 
     function select(idx, focus) {
       if (idx < 0 || idx >= btns.length) return;
-      var dir = idx >= cur ? 1 : -1;
       cur = idx;
       value = items[idx][0];
       btns.forEach(function (x, k) {
         x.setAttribute('aria-pressed', String(k === idx));
       });
-      place(idx, dir, false);
+      place(idx, false);
+      scrollActiveIntoStrip(btns[idx], false);
       if (focus) btns[idx].focus({ preventScroll: true });
       if (onChange) onChange(value);
     }
@@ -515,13 +524,34 @@
 
     var tries = 0;
     (function wait() {
-      if (tl.isConnected && tl.offsetWidth) place(cur, 1, true);
-      else if (tries++ < 40) requestAnimationFrame(wait);
+      if (tl.isConnected && tl.offsetWidth) {
+        place(cur, true);
+        scrollActiveIntoStrip(btns[cur], true);
+      } else if (tries++ < 40) requestAnimationFrame(wait);
     })();
 
-    var onResize = function () { place(cur, 1, true); };
+    if (typeof ResizeObserver === 'function') {
+      segRo = new ResizeObserver(function () {
+        if (!tl.isConnected) { segRo.disconnect(); return; }
+        place(cur, true);
+      });
+      segRo.observe(tl);
+      btns.forEach(function (b) { segRo.observe(b); });
+    }
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(function () {
+        if (tl.isConnected) place(cur, true);
+      }).catch(function () {});
+    }
+
+    var onResize = function () { place(cur, true); };
     window.addEventListener('resize', onResize);
-    if (window.App && App.onLeave) App.onLeave(function () { window.removeEventListener('resize', onResize); });
+    if (window.App && App.onLeave) {
+      App.onLeave(function () {
+        window.removeEventListener('resize', onResize);
+        if (segRo) { segRo.disconnect(); segRo = null; }
+      });
+    }
     return tl;
   };
 

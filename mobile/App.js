@@ -187,6 +187,8 @@ export default function App() {
           bounces={false}
           overScrollMode="never"
           pullToRefreshEnabled={false}
+          contentInsetAdjustmentBehavior="never"
+          automaticallyAdjustContentInsets={false}
           onPermissionRequest={(req) => {
             if (req && typeof req.grant === 'function') {
               req.grant(req.resources);

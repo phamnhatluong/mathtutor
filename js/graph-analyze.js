@@ -168,7 +168,10 @@
       var lim = function (e, sign) { return e.kind === 'horizontal' ? tex(e.y) : e.kind === 'slant' ? (e.m * sign > 0 ? '+' : '-') + '\\infty' : (e.sign > 0 ? '+' : '-') + '\\infty'; };
       var xsB = [null].concat(crit.map(function (c) { return c.x; }), [null]), ysB = [lim(left, -1)].concat(crit.map(function (c) { return tex(c.y); }), [lim(right, 1)]);
       bbt = { kind: 'bbt', xs: xsB, ys: ysB, dirs: mono.map(function (m) { return m.dir === 'inc' ? '+' : '-'; }) };
-      if (bbt.dirs.length !== xsB.length - 1) bbt = null;
+      if (bbt.dirs.length !== xsB.length - 1) bbt = null
+      
+      
+      ;
     }
     return { src: src, crit: crit, poles: poles, poleInfo: poleInfo, roots: roots, yint: yint, left: left, right: right, asymptotes: asym, center: center, even: even, mono: mono, figure: figure, bbt: bbt, fmt: { str: str, tex: tex } };
   }

@@ -486,35 +486,35 @@ html[data-platform="ios"] textarea {
   font-size: max(16px, 1rem);
 }
 
-/* Safe-Area Notch / Dynamic Island / Gesture Home Bar padding across all overlays */
+/* Safe-Area Notch / Dynamic Island / Gesture Home Bar padding across all overlays (via calibrated --sat/--sab) */
 .hdr {
-  padding-top: env(safe-area-inset-top, 0px);
-  padding-left: env(safe-area-inset-left, 0px);
-  padding-right: env(safe-area-inset-right, 0px);
+  padding-top: var(--sat, 0px);
+  padding-left: var(--sal, 0px);
+  padding-right: var(--sar, 0px);
 }
 
 .bnav {
-  padding-left: env(safe-area-inset-left, 0px);
-  padding-right: env(safe-area-inset-right, 0px);
-  padding-bottom: env(safe-area-inset-bottom, 0px);
+  padding-left: var(--sal, 0px);
+  padding-right: var(--sar, 0px);
+  padding-bottom: var(--sab, 0px);
 }
 
 .xbar {
-  padding-top: max(10px, env(safe-area-inset-top, 0px));
+  padding-top: max(10px, var(--sat, 0px));
 }
 
 .xfoot {
-  padding-bottom: max(12px, env(safe-area-inset-bottom, 0px));
+  padding-bottom: max(12px, var(--sab, 0px));
 }
 
 .modal-bg {
-  padding-left: env(safe-area-inset-left, 0px);
-  padding-right: env(safe-area-inset-right, 0px);
+  padding-left: var(--sal, 0px);
+  padding-right: var(--sar, 0px);
 }
 
 .modal,
 .sheet {
-  max-height: calc(var(--vvh, 100dvh) - env(safe-area-inset-top, 0px) - 24px);
+  max-height: calc(var(--vvh, 100dvh) - var(--sat, 0px) - 24px);
   overflow-y: auto;
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
@@ -537,7 +537,7 @@ html[data-platform="ios"] textarea {
     height: 38px;
   }
   main {
-    padding: 14px 10px calc(var(--bnav-h, 64px) + env(safe-area-inset-bottom, 0px) + 22px);
+    padding: 14px 10px calc(var(--bnav-h, 64px) + var(--sab, 0px) + 22px);
   }
   .acc-grid {
     grid-template-columns: minmax(0, 1fr);

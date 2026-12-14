@@ -228,6 +228,75 @@
     };
   }
 
+  function calibrateSafeAreaInsets(win, doc, env, maxViewportH) {
+    win = win || browserWin || {};
+    doc = doc || (win && win.document);
+    var rootEl = doc && doc.documentElement;
+    if (!rootEl) return { handled: 'none', rawSat: 0, rawSab: 0 };
+    env = env || detectEnvironment(win);
+
+    if (env.isExpo) {
+      rootEl.setAttribute('data-safe-inset-handled', 'both');
+      rootEl.style.setProperty('--sat', '0px');
+      rootEl.style.setProperty('--sab', '0px');
+      rootEl.style.setProperty('--sal', '0px');
+      rootEl.style.setProperty('--sar', '0px');
+      return { handled: 'both', rawSat: 0, rawSab: 0 };
+    }
+
+    var rawSat = 0;
+    var rawSab = 0;
+    if (doc.body && typeof win.getComputedStyle === 'function') {
+      var probe = doc.getElementById('mt-safe-area-probe');
+      if (!probe && typeof doc.createElement === 'function') {
+        probe = doc.createElement('div');
+        probe.id = 'mt-safe-area-probe';
+        probe.setAttribute('aria-hidden', 'true');
+        probe.style.cssText =
+          'position:fixed;top:0;left:0;width:0;height:0;visibility:hidden;pointer-events:none;' +
+          'padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);';
+        doc.body.appendChild(probe);
+      }
+      if (probe) {
+        var cs = win.getComputedStyle(probe);
+        rawSat = parseFloat(cs && cs.paddingTop) || 0;
+        rawSab = parseFloat(cs && cs.paddingBottom) || 0;
+      }
+    }
+
+    // Detect pre-inset iOS WebClip (.mobileconfig) / WKWebView where OS already shrank
+    // the WebView below the status bar (physH - viewportH >= rawSat) yet WebKit still
+    // reports non-zero env(safe-area-inset-top / bottom), causing a double white gap.
+    var scr = win.screen || {};
+    var sw = Number(scr.width || 0);
+    var sh = Number(scr.height || 0);
+    var vw = Number(win.innerWidth || (rootEl && rootEl.clientWidth) || 0);
+    var vh = Number(maxViewportH || win.innerHeight || (rootEl && rootEl.clientHeight) || 0);
+    var isLand = vw > 0 && vh > 0 && vw > vh;
+    var physH = (sw > 0 && sh > 0) ? (isLand ? Math.min(sw, sh) : Math.max(sw, sh)) : 0;
+
+    if ((env.platform === 'ios' || env.platform === 'android') && rawSat >= 18 && physH > 0 && vh > 0) {
+      var hostInsetTotal = physH - vh;
+      if (hostInsetTotal >= rawSat - 4) {
+        var bottomAlsoHandled = rawSab <= 0 || hostInsetTotal >= (rawSat + Math.min(rawSab, 20) - 4);
+        var mode = bottomAlsoHandled ? 'both' : 'top';
+        rootEl.setAttribute('data-safe-inset-handled', mode);
+        rootEl.style.setProperty('--sat', '0px');
+        if (bottomAlsoHandled) {
+          rootEl.style.setProperty('--sab', '0px');
+        } else {
+          rootEl.style.removeProperty('--sab');
+        }
+        return { handled: mode, rawSat: rawSat, rawSab: rawSab, physH: physH, vh: vh };
+      }
+    }
+
+    rootEl.removeAttribute('data-safe-inset-handled');
+    rootEl.style.removeProperty('--sat');
+    rootEl.style.removeProperty('--sab');
+    return { handled: 'none', rawSat: rawSat, rawSab: rawSab, physH: physH, vh: vh };
+  }
+
   function init(win) {
     win = win || browserWin;
     if (!win || !win.document || win.__MT_MOBILE_SHELL_INITED__) return null;
@@ -243,7 +312,7 @@
       if (env.isTouch) rootEl.setAttribute('data-touch', '1');
     }
 
-    // VisualViewport keyboard tracking (`--vvh` + `body.kb`)
+    // VisualViewport keyboard tracking (`--vvh` + `body.kb`) & double safe-area calibration
     var vv = win.visualViewport;
     var baseH = Math.max(win.innerHeight || 0, (vv && vv.height) || 0);
     function syncViewport() {
@@ -257,6 +326,9 @@
         ['checkbox', 'radio', 'range', 'button', 'submit', 'file', 'color'].indexOf((active.type || '').toLowerCase()) < 0);
       var kbOpen = isField && baseH > 0 && (baseH - curH) > 140;
       if (doc.body) doc.body.classList.toggle('kb', kbOpen);
+      if (!kbOpen) {
+        calibrateSafeAreaInsets(win, doc, env, baseH);
+      }
       if (kbOpen && active && typeof active.scrollIntoView === 'function') {
         setTimeout(function () {
           try { active.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (_) {}
@@ -354,6 +426,7 @@
 
   return {
     detectEnvironment: detectEnvironment,
+    calibrateSafeAreaInsets: calibrateSafeAreaInsets,
     resolveApiBase: resolveApiBase,
     buildEndpointUrl: buildEndpointUrl,
     dismissTopOverlay: dismissTopOverlay,

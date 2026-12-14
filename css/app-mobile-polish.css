@@ -3,9 +3,26 @@
    Loaded last in <head> to unify Desktop, Tablet, Standard Phone & Compact Phone.
    ========================================================================== */
 
-/* 1. Sticky Translucent App Top Bar & Unified Header Controls */
+/* 1. Sticky Translucent App Top Bar, Calibrated Safe-Area & Unified Header Controls */
+html[data-app-shell="expo"],
+html[data-safe-inset-handled="top"],
+html[data-safe-inset-handled="both"] {
+  --sat: 0px !important;
+}
+html[data-app-shell="expo"],
+html[data-safe-inset-handled="both"] {
+  --sab: 0px !important;
+}
 .hdr {
+  padding-top: var(--sat, 0px);
+  padding-left: var(--sal, 0px);
+  padding-right: var(--sar, 0px);
   transition: box-shadow .2s var(--ux-ease, ease), border-color .2s var(--ux-ease, ease), background-color .2s var(--ux-ease, ease);
+}
+.page-head-prog {
+  min-width: 200px;
+  flex: 0 1 280px;
+  width: 100%;
 }
 html.is-scrolled .hdr {
   box-shadow: 0 8px 24px -18px var(--ux-shadow-strong, rgba(15, 23, 42, .28));
@@ -170,9 +187,12 @@ a.tile:active,
     bottom: 0 !important;
   }
   .hdr-in {
-    height: 54px;
+    height: 52px;
     padding: 0 10px;
     gap: 6px;
+  }
+  .hdr-sp {
+    display: none !important;
   }
   .hdr .logo img {
     width: 30px;
@@ -241,6 +261,15 @@ a.tile:active,
     align-items: stretch;
     gap: 10px;
   }
+  /* Prevent horizontal flex-basis (e.g. 280px progress bar) from becoming a 280px vertical gap in column mode */
+  .page-head > * {
+    flex: 0 0 auto !important;
+    min-width: 0 !important;
+    max-width: 100%;
+  }
+  .page-head-prog {
+    width: 100%;
+  }
   .page-head > .row {
     display: flex;
     flex-wrap: wrap;
@@ -281,6 +310,7 @@ a.tile:active,
   #hdr .hdr-user-wrap > a.btn[href="#/register"] {
     display: none;
   }
+  #hdr .u447,
   #hdr .hbtn,
   #hdr .mt-music-fab.is-under-avatar,
   #hdr .u447-b {
@@ -289,9 +319,49 @@ a.tile:active,
     min-width: 36px;
     border-radius: 11px;
   }
+  #hdr .u429-f,
+  #hdr .search input[type] {
+    height: 38px;
+    min-height: 38px;
+    border-radius: 12px;
+  }
+  #hdr .u429-f {
+    padding: 0 10px;
+    gap: 6px;
+  }
+  #hdr .hdr-user-wrap .btn.sm {
+    height: 36px;
+    min-height: 36px;
+    padding: 0 11px;
+    font-size: .85rem;
+    border-radius: 11px;
+    white-space: nowrap;
+  }
   .hdr-in {
+    height: 50px;
     padding: 0 8px;
     gap: 5px;
+  }
+}
+
+/* 8b. Standard Compact Phones (<= 430px: iPhone 15/16/Pro Max & Android — tighter filter pills) */
+@media (max-width: 430px) {
+  .toolbar {
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  body .u416-tl.seg {
+    padding: 3px;
+    gap: 1px;
+  }
+  body .u416-th {
+    top: 3px;
+    bottom: 3px;
+  }
+  body .u416-tab {
+    min-height: 38px;
+    padding: 5px 11px;
+    font-size: 13px;
   }
 }
 
@@ -317,6 +387,12 @@ a.tile:active,
     padding: 14px 12px;
   }
 }
+@media (max-width: 359px) {
+  .u041-bar {
+    -webkit-mask: radial-gradient(circle 27.5px at var(--x) 1px, transparent 95%, #000 100%);
+    mask: radial-gradient(circle 27.5px at var(--x) 1px, transparent 95%, #000 100%);
+  }
+}
 
 /* 10. Mobile Landscape (Short Viewport <= 500px height) */
 @media (max-height: 500px) and (orientation: landscape) and (max-width: 899px) {
@@ -325,6 +401,10 @@ a.tile:active,
   .u041-shadow,
   .u041-tabs {
     height: 54px;
+  }
+  .u041-bar {
+    -webkit-mask: radial-gradient(circle 25.5px at var(--x) 3px, transparent 95%, #000 100%);
+    mask: radial-gradient(circle 25.5px at var(--x) 3px, transparent 95%, #000 100%);
   }
   .u041-bub {
     width: 42px;

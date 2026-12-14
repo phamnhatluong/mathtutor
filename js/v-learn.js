@@ -18,7 +18,7 @@
       var all = []; r.grades.forEach(function (g) { g.chapters.forEach(function (c) { c.lessons.forEach(function (l) { all.push(l); }); }); });
       var done = all.filter(function (l) { return l.status === 'done'; }).length, doing = all.filter(function (l) { return l.status && l.status !== 'done'; }).length;
       root.appendChild(h('div', { class: 'page-head' }, h('div', null, h('h1', null, 'Học theo chương'), h('p', { class: 'muted' }, all.length + ' bài · ' + done + ' đã học · ' + doing + ' đang học')),
-        h('div', { style: { minWidth: '200px', flex: '0 1 280px', width: '100%' } }, h('div', { class: 'bar ok', role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': all.length, 'aria-valuenow': done, 'aria-label': 'Tiến độ học' }, h('i', { style: { width: (all.length ? Math.round(100 * done / all.length) : 0) + '%' } })))));
+        h('div', { class: 'page-head-prog' }, h('div', { class: 'bar ok', role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': all.length, 'aria-valuenow': done, 'aria-label': 'Tiến độ học' }, h('i', { style: { width: (all.length ? Math.round(100 * done / all.length) : 0) + '%' } })))));
       var f = { q: '', grade: 'all', status: 'all', sort: 'default' };
       var qin = h('input', { type: 'search', placeholder: 'Tìm bài hoặc chương…', 'aria-label': 'Tìm bài hoặc chương' });
       var sort = h('select', { 'aria-label': 'Sắp xếp' }, [['default', 'Thứ tự sách'], ['name', 'Tên A → Z'], ['acc', 'Độ chính xác thấp trước'], ['q', 'Nhiều câu nhất']].map(function (o) { return h('option', { value: o[0] }, o[1]); }));
