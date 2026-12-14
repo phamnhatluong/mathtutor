@@ -1,0 +1,197 @@
+/* ==========================================================================
+   app-mobile-polish.css — Native Mobile App Shell & Comprehensive Web UI Polish
+   Guided by Qiaomu UI Learn (mobile sheet, app bar, grouped list, clean surfaces)
+   and Lucian UX/UI Prompt tokens (--ux-*, #041, #228, #426).
+   ========================================================================== */
+
+/* 1. Sticky Translucent App Top Bar with Scroll Elevation */
+.hdr {
+  transition: box-shadow .22s var(--ux-ease, ease), border-color .22s var(--ux-ease, ease), background-color .22s var(--ux-ease, ease);
+}
+html.is-scrolled .hdr {
+  box-shadow: 0 8px 24px -18px var(--ux-shadow-strong, rgba(15, 23, 42, .28));
+  border-bottom-color: var(--line-strong);
+}
+
+/* 2. Global Web Typography & Refined Bento Surfaces */
+main {
+  scroll-padding-top: calc(var(--hdr-h, 58px) + 18px);
+}
+main h1 {
+  font-size: clamp(1.38rem, 3.6vw, 2.05rem);
+  letter-spacing: -0.025em;
+  line-height: 1.22;
+}
+main h2 {
+  font-size: clamp(1.08rem, 2.4vw, 1.35rem);
+  letter-spacing: -0.018em;
+}
+.card {
+  border-radius: 18px;
+  transition: border-color .2s var(--ux-ease, ease), box-shadow .22s var(--ux-ease, ease), transform .18s var(--ux-ease, ease);
+}
+.tile {
+  border-radius: 18px;
+  padding: 15px 16px;
+  transition: transform .18s var(--ux-spring, ease), border-color .2s var(--ux-ease, ease), box-shadow .22s var(--ux-ease, ease), background-color .18s ease;
+}
+@media (hover: hover) and (pointer: fine) {
+  .tile:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 12px 26px -18px var(--ux-shadow-strong, rgba(15, 23, 42, .25));
+  }
+}
+.btn,
+.tile,
+.u425-go,
+.study-style-btn,
+.list-links a {
+  -webkit-tap-highlight-color: transparent;
+}
+.btn:active,
+.tile:active,
+.u425-go:active,
+.list-links a:active {
+  transform: scale(0.975);
+}
+
+/* 3. Horizontal Swipeable Pill & Tab Strips (Mobile App Feel) */
+.study-style-bar,
+.tabs,
+.seg.scroll {
+  -webkit-overflow-scrolling: touch;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+}
+.study-style-bar::-webkit-scrollbar,
+.tabs::-webkit-scrollbar,
+.seg.scroll::-webkit-scrollbar {
+  display: none;
+}
+.study-style-bar > *,
+.tabs > *,
+.seg.scroll > button {
+  scroll-snap-align: start;
+}
+
+/* 4. Native Mobile App Bottom Sheet & Grouped Menu List */
+.sheet {
+  border-radius: 26px 26px 0 0;
+  border-top: 1px solid var(--line-strong);
+  padding: 10px 14px calc(var(--sab, 0px) + 20px);
+}
+.sheet::before {
+  width: 44px;
+  height: 4.5px;
+  border-radius: 999px;
+  opacity: .55;
+  margin: 2px auto 14px;
+}
+.sheet .more {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.sheet .more-sec {
+  font-size: .72rem;
+  font-weight: 800;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--muted);
+  padding: 12px 10px 4px;
+}
+.sheet .more a,
+.sheet .more button {
+  min-height: 48px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: var(--surface2);
+  border: 1px solid var(--line);
+  font-size: .95rem;
+  font-weight: 600;
+  transition: transform .15s ease, background-color .15s ease, border-color .15s ease;
+}
+.sheet .more a:active,
+.sheet .more button:active {
+  transform: scale(0.982);
+  background: var(--surface3);
+}
+
+/* 5. Native Mobile Layout Ergonomics (<= 899px Phones & Tablets) */
+@media (max-width: 899px) {
+  .hdr-in {
+    height: 54px;
+    padding: 0 10px;
+    gap: 6px;
+  }
+  .hdr .logo img {
+    width: 30px;
+    height: 30px;
+  }
+  main {
+    padding: 14px 12px calc(var(--bnav-h, 64px) + var(--sab, 0px) + 46px);
+  }
+  .hello {
+    padding: 18px 16px;
+    border-radius: 22px;
+  }
+  .hello .cta-row {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  .hello .cta-row > a,
+  .hello .cta-row > button {
+    width: 100%;
+    justify-content: center;
+    min-height: 46px;
+  }
+  .study-style-bar {
+    display: flex;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    max-width: 100%;
+    padding-bottom: 2px;
+  }
+  .dash {
+    gap: 12px;
+  }
+  .tiles {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+  .toasts {
+    bottom: calc(var(--bnav-h, 64px) + var(--sab, 0px) + 34px);
+  }
+  .ftr {
+    padding-bottom: calc(var(--bnav-h, 64px) + var(--sab, 0px) + 34px);
+    font-size: .82rem;
+  }
+}
+
+/* Narrow phones (<= 375px): guarantee zero horizontal overflow */
+@media (max-width: 375px) {
+  .u426-cd {
+    padding: 14px 4px;
+    border-radius: 16px;
+  }
+  .u426-c small {
+    font-size: .68rem;
+  }
+  .hello {
+    padding: 14px 12px;
+  }
+}
+
+/* 6. Accessibility: Reduced Motion */
+@media (prefers-reduced-motion: reduce) {
+  .btn:active,
+  .tile:active,
+  .u425-go:active,
+  .list-links a:active,
+  .sheet .more a:active,
+  .sheet .more button:active,
+  .tile:hover {
+    transform: none !important;
+  }
+}

@@ -519,6 +519,7 @@
     });
     var moreOn = !mainHit && p !== '/';
     bn.appendChild(h('button', { type: 'button', class: moreOn ? 'on' : '', 'aria-haspopup': 'dialog', onclick: function () { App.moreMenu(); } }, App.icon('more'), h('span', null, 'Thêm')));
+    if (window.LucianUI && LucianUI.enhanceBottomNav) LucianUI.enhanceBottomNav(bn);
 
     // Footer
     var f = App.clear(document.getElementById('ftr'));

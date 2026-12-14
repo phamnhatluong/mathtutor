@@ -95,6 +95,18 @@
       );
       root.appendChild(hello);
 
+      // ---- 1b. Chỉ số học tập nhanh (Lucian #426 Odometer Stats)
+      if (d && window.LucianUI && LucianUI.statsCard) {
+        var avgStat = (d.avgScore10 === null || d.avgScore10 === undefined)
+          ? '0'
+          : String(d.avgScore10).replace('.', ',') + '★';
+        root.appendChild(LucianUI.statsCard([
+          { value: String(d.attempts || 0), label: 'Lượt đề thi' },
+          { value: String(d.questionsPracticed || 0) + '+', label: 'Câu đã luyện' },
+          { value: avgStat, label: 'Điểm TB /10' }
+        ]));
+      }
+
       // ---- 2. Tiến độ & Bài đang dở (gọn 2 thẻ, không nhồi 4 KPI)
       var dashEl = h('div', { class: 'dash' });
       var hasActivity = !!(d && (d.attempts > 0 || d.questionsPracticed > 0 || d.lessonsStarted > 0));
@@ -172,6 +184,7 @@
       t.appendChild(deskTile('list', 'Kho 55 công thức', 'Tra cứu nhanh công thức kèm điều kiện áp dụng.', '#/formulas'));
       t.appendChild(deskTile('bulb', 'Gia sư AI từng bước', 'Hỏi chỗ chưa hiểu, kiểm tra bước giải hoặc chấm ảnh tự luận.', '#/tutor'));
       t.appendChild(deskTile('target', 'Phòng khắc phục & Thư viện', 'Ôn lại dạng hay sai hoặc mở không gian 3D sau giờ học.', '#/remedial'));
+      if (window.LucianUI && LucianUI.enhanceSpotlightGrid) LucianUI.enhanceSpotlightGrid(t);
       root.appendChild(t);
 
       // Stagger entrance & Three.js 3D hero / subtle tilt

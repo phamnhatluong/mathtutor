@@ -16,6 +16,9 @@
  *   #444 Milestone progress stepper  (https://lucianlabs.dev/uxui-prompt/#444)
  *   #032 Drag-and-drop upload        (https://lucianlabs.dev/uxui-prompt/#032)
  *   #454 Agent task steps            (https://lucianlabs.dev/uxui-prompt/#454)
+ *   #041 Notched bottom tab bar      (https://lucianlabs.dev/uxui-prompt/#041)
+ *   #228 Cursor-lit glowing borders  (https://lucianlabs.dev/uxui-prompt/#228)
+ *   #426 Stats odometer card         (https://lucianlabs.dev/uxui-prompt/#426)
  */
 (function () {
   'use strict';
@@ -1158,5 +1161,274 @@
 
     startClock();
     return { el: root, setStep: setStep, reset: reset, finish: finish, fail: fail };
+  };
+
+  // =========================================================================
+  // #041 — Notched bottom tab bar (MIT License · lucianlabs.dev/uxui-prompt/#041)
+  // =========================================================================
+  var bnavPrevX = null;
+  var bnavResizeBound = false;
+  var bnavLastRef = null;
+
+  LU.enhanceBottomNav = function (bnEl) {
+    if (!bnEl) return;
+    var items = Array.prototype.slice.call(bnEl.children);
+    if (!items.length) return;
+
+    bnEl.classList.add('u041-host');
+    var root = document.createElement('div');
+    root.className = 'ux u041';
+    root.innerHTML =
+      '<span class="u041-shadow" aria-hidden="true"></span>' +
+      '<div class="u041-bar" aria-hidden="true"></div>' +
+      '<span class="u041-bub" aria-hidden="true"></span>';
+
+    var ul = document.createElement('ul');
+    ul.className = 'u041-tabs';
+    ul.setAttribute('role', 'tablist');
+    ul.setAttribute('aria-label', 'Điều hướng ứng dụng');
+
+    var activeIdx = 0;
+    var tabs = items.map(function (node, idx) {
+      var isOn = node.classList.contains('on');
+      if (isOn) activeIdx = idx;
+      var li = document.createElement('li');
+      li.setAttribute('role', 'none');
+
+      var ico = node.querySelector('.ico');
+      var lbl = node.querySelector('span:not(.ico)');
+      node.innerHTML = '';
+      node.classList.add('u041-tab');
+      node.setAttribute('role', 'tab');
+      node.setAttribute('aria-selected', String(isOn));
+      node.tabIndex = isOn ? 0 : -1;
+
+      var icWrap = document.createElement('span');
+      icWrap.className = 'u041-ic';
+      icWrap.setAttribute('aria-hidden', 'true');
+      if (ico) icWrap.appendChild(ico);
+
+      var lbWrap = document.createElement('span');
+      lbWrap.className = 'u041-lab';
+      lbWrap.textContent = lbl ? lbl.textContent : '';
+
+      node.appendChild(icWrap);
+      node.appendChild(lbWrap);
+      li.appendChild(node);
+      ul.appendChild(li);
+      return node;
+    });
+
+    root.appendChild(ul);
+    bnEl.innerHTML = '';
+    bnEl.appendChild(root);
+
+    var x = 0, v = 0, target = 0, raf = 0;
+    function center(t) {
+      return t && t.parentNode ? (t.parentNode.offsetLeft + t.offsetWidth / 2) : 0;
+    }
+    function step() {
+      if (!root.isConnected) { raf = 0; return; }
+      var a = (target - x) * 0.16 - v * 0.42;
+      v += a; x += v;
+      bnavPrevX = x;
+      root.style.setProperty('--x', x.toFixed(2) + 'px');
+      if (Math.abs(target - x) > 0.3 || Math.abs(v) > 0.3) raf = requestAnimationFrame(step);
+      else { x = target; v = 0; bnavPrevX = x; root.style.setProperty('--x', x.toFixed(2) + 'px'); raf = 0; }
+    }
+    function select(i, focus, instant) {
+      activeIdx = i;
+      tabs.forEach(function (t, k) {
+        t.setAttribute('aria-selected', String(k === i));
+        t.tabIndex = k === i ? 0 : -1;
+      });
+      if (focus && tabs[i]) tabs[i].focus();
+      target = center(tabs[i]);
+      if (!target) return;
+      if (instant || isRM()) {
+        x = target; v = 0; bnavPrevX = x;
+        root.style.setProperty('--x', x.toFixed(2) + 'px');
+        return;
+      }
+      if (!raf) raf = requestAnimationFrame(step);
+    }
+
+    tabs.forEach(function (t, i) {
+      t.addEventListener('click', function () { select(i, false, false); });
+      t.addEventListener('keydown', function (e) {
+        var d = e.key === 'ArrowRight' ? 1 : (e.key === 'ArrowLeft' ? -1 : 0);
+        if (d) {
+          e.preventDefault();
+          var nxt = (i + d + tabs.length) % tabs.length;
+          select(nxt, true, false);
+        }
+      });
+    });
+
+    function align(instant) {
+      var c = center(tabs[activeIdx]);
+      if (!c) return;
+      if (bnavPrevX !== null && !instant && !isRM()) {
+        x = bnavPrevX;
+        root.style.setProperty('--x', x.toFixed(2) + 'px');
+        select(activeIdx, false, false);
+      } else {
+        select(activeIdx, false, true);
+      }
+    }
+
+    bnavLastRef = { align: function () { align(true); }, root: root };
+    if (!bnavResizeBound) {
+      bnavResizeBound = true;
+      window.addEventListener('resize', function () {
+        if (bnavLastRef && bnavLastRef.root && bnavLastRef.root.isConnected) bnavLastRef.align();
+      });
+    }
+    requestAnimationFrame(function () { align(false); });
+  };
+
+  // =========================================================================
+  // #228 — Cursor-lit glowing card borders (MIT License · lucianlabs.dev/uxui-prompt/#228)
+  // =========================================================================
+  LU.enhanceSpotlightGrid = function (gridEl) {
+    if (!gridEl || gridEl.dataset.u228Bound) return;
+    if (window.matchMedia && !window.matchMedia('(pointer: fine)').matches) return;
+    gridEl.dataset.u228Bound = '1';
+    gridEl.classList.add('ux', 'u228-grid');
+
+    var cards = Array.prototype.slice.call(gridEl.children);
+    cards.forEach(function (c) { c.classList.add('u228-tile'); });
+
+    var p = { x: -500, y: -500 }, o = 0, oT = 0, raf = 0, last = 0;
+    function apply() {
+      var rb = gridEl.getBoundingClientRect();
+      var k = gridEl.offsetWidth / (rb.width || 1);
+      cards.forEach(function (el) {
+        var r = el.getBoundingClientRect();
+        var lx = p.x - (r.left - rb.left) * k;
+        var ly = p.y - (r.top - rb.top) * k;
+        el.style.setProperty('--cx', lx.toFixed(1) + 'px');
+        el.style.setProperty('--cy', ly.toFixed(1) + 'px');
+        el.style.setProperty('--o', o.toFixed(3));
+      });
+    }
+    function frame(now) {
+      raf = 0;
+      if (!gridEl.isConnected) return;
+      var dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
+      last = now;
+      o += (oT - o) * (isRM() ? 1 : Math.min(1, dt * (oT ? 8 : 2.5)));
+      apply();
+      if (Math.abs(oT - o) > 0.005) raf = requestAnimationFrame(frame);
+    }
+    function kick() {
+      if (!raf) { last = performance.now(); raf = requestAnimationFrame(frame); }
+    }
+    gridEl.addEventListener('pointermove', function (e) {
+      var b = gridEl.getBoundingClientRect();
+      var k = gridEl.offsetWidth / (b.width || 1);
+      p = { x: (e.clientX - b.left) * k, y: (e.clientY - b.top) * k };
+      oT = 1; apply(); kick();
+    });
+    gridEl.addEventListener('pointerleave', function () { oT = 0; kick(); });
+  };
+
+  // =========================================================================
+  // #426 — Stats odometer card (MIT License · lucianlabs.dev/uxui-prompt/#426)
+  // =========================================================================
+  LU.statsCard = function (items) {
+    var list = (items || []).slice(0, 3);
+    var root = document.createElement('div');
+    root.className = 'ux u426';
+    var ul = document.createElement('ul');
+    ul.className = 'u426-cd';
+
+    var DIG = '01234567890123456789'.split('').map(function (d) { return '<b>' + d + '</b>'; }).join('');
+    var stats = [];
+    var cells = list.map(function (it) {
+      var li = document.createElement('li');
+      li.className = 'u426-c';
+      var valStr = String(it.value == null ? '0' : it.value);
+      var lblStr = String(it.label || '');
+      li.setAttribute('data-v', valStr);
+      li.setAttribute('aria-label', valStr + ' ' + lblStr);
+
+      var n = document.createElement('span');
+      n.className = 'u426-n';
+      n.setAttribute('aria-hidden', 'true');
+      var cols = [], k = 0;
+      valStr.split('').forEach(function (ch) {
+        if (/\d/.test(ch)) {
+          var c = document.createElement('span');
+          c.className = 'u426-col';
+          c.innerHTML = '<span>' + DIG + '</span>';
+          c.firstChild.style.setProperty('--k', k++);
+          c.firstChild.setAttribute('data-d', ch);
+          n.appendChild(c);
+          cols.push(c.firstChild);
+        } else {
+          var iEl = document.createElement('i');
+          iEl.textContent = ch;
+          if (ch === '★') iEl.className = 'st';
+          n.appendChild(iEl);
+        }
+      });
+      stats.push(cols);
+
+      var sm = document.createElement('small');
+      sm.textContent = lblStr;
+      li.appendChild(n);
+      li.appendChild(sm);
+      ul.appendChild(li);
+      return li;
+    });
+
+    root.appendChild(ul);
+
+    function roll(cols, from) {
+      cols.forEach(function (c) {
+        var d = +c.getAttribute('data-d');
+        c.style.transition = 'none';
+        c.style.setProperty('--d', from === null ? d : from);
+      });
+      void root.offsetWidth;
+      cols.forEach(function (c) {
+        c.style.transition = '';
+        c.style.setProperty('--d', +c.getAttribute('data-d') + 10);
+      });
+    }
+
+    var shown = false;
+    function reveal() {
+      if (shown) return;
+      shown = true;
+      if (isRM()) {
+        stats.forEach(function (cols) {
+          cols.forEach(function (c) { c.style.setProperty('--d', +c.getAttribute('data-d') + 10); });
+        });
+        return;
+      }
+      stats.forEach(function (cols) { roll(cols, 0); });
+    }
+
+    cells.forEach(function (li, i) {
+      var busy = 0;
+      li.addEventListener('pointerenter', function () {
+        if (!shown || isRM() || Date.now() - busy < 900) return;
+        busy = Date.now();
+        roll(stats[i], null);
+      });
+    });
+
+    if ('IntersectionObserver' in window) {
+      var io = new IntersectionObserver(function (en) {
+        if (en[0] && en[0].isIntersecting) { reveal(); io.disconnect(); }
+      }, { threshold: 0.35 });
+      io.observe(root);
+    } else {
+      reveal();
+    }
+
+    return root;
   };
 })();

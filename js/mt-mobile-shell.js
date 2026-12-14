@@ -288,6 +288,13 @@
       if (e.key === 'Escape') dismissTopOverlay(doc);
     });
 
+    // Sticky mobile app-bar elevation state on scroll
+    function syncScrollState() {
+      if (rootEl) rootEl.classList.toggle('is-scrolled', (win.scrollY || 0) > 12);
+    }
+    win.addEventListener('scroll', syncScrollState, { passive: true });
+    syncScrollState();
+
     // Safe Service Worker registration + Live commit auto-update watcher
     var loc = win.location || {};
     var canRegisterSw = (
