@@ -121,12 +121,14 @@
   /** Đăng nhập/đăng ký xong chuyển về trang đang định truy cập (?next=) hoặc Trang chủ. */
   function afterLogin(q) {
     var nxt = q && q.next ? String(q.next) : '';
+    var navReplace = App.replace || App.go;
+    if (window.MTMobileShell && MTMobileShell.haptic) MTMobileShell.haptic('success');
     if (nxt && nxt.charAt(0) === '/' && !/^\/(login|register|forgot)/.test(nxt)) {
-      App.go('#' + nxt);
+      navReplace('#' + nxt);
     } else if (location.hash === '#/' || location.hash === '') {
       App.render();
     } else {
-      App.go('#/');
+      navReplace('#/');
     }
     window.scrollTo(0, 0);
   }

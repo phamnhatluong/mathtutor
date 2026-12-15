@@ -270,7 +270,7 @@
       }
 
       var meUid = P.currentLearner().uid;
-      var tbl = h('table', { class: 't lb-table' });
+      var tbl = h('table', { class: 't lb-table m-stack-tbl' });
       var cols = activeTab === 'perfection'
         ? ['Hạng', 'Học sinh', 'Bậc Đặc quyền', 'Tỷ lệ Hoàn hảo', 'Điểm Hoàn Hảo', 'Đề 100%']
         : activeTab === 'activity'
@@ -298,30 +298,30 @@
         var trEl;
         if (activeTab === 'perfection') {
           trEl = h('tr', { class: (isMe ? 'is-me ' : '') + (r.hasLegendAura ? 'is-legend-row' : '') },
-            h('td', null, rankCell(r.rank)),
-            h('td', null, who),
-            h('td', null, tierPill(r.tier, r.tierName, r.hasLegendAura)),
-            h('td', { class: 'lb-num' }, h('b', null, r.accountPerfectionRate.toFixed(1) + '%')),
-            h('td', { class: 'lb-num' }, r.perfectionScore.toLocaleString('vi-VN')),
-            h('td', { class: 'lb-num' }, r.perfectedExamsCount + '/' + r.qualifyingExamsCompleted)
+            h('td', { class: 'lb-td-rank' }, rankCell(r.rank)),
+            h('td', { class: 'lb-td-who' }, who),
+            h('td', { 'data-label': cols[2] }, tierPill(r.tier, r.tierName, r.hasLegendAura)),
+            h('td', { class: 'lb-num', 'data-label': cols[3] }, h('b', null, r.accountPerfectionRate.toFixed(1) + '%')),
+            h('td', { class: 'lb-num', 'data-label': cols[4] }, r.perfectionScore.toLocaleString('vi-VN')),
+            h('td', { class: 'lb-num', 'data-label': cols[5] }, r.perfectedExamsCount + '/' + r.qualifyingExamsCompleted)
           );
         } else if (activeTab === 'activity') {
           trEl = h('tr', { class: isMe ? 'is-me' : '' },
-            h('td', null, rankCell(r.rank)),
-            h('td', null, who),
-            h('td', null, tierPill(r.tier, r.tierName, r.hasLegendAura)),
-            h('td', { class: 'lb-num' }, h('b', null, String(r.qualifyingExamsCompleted)), ' đề'),
-            h('td', { class: 'lb-num' }, h('span', { class: 'tag ok' }, String(r.remedialDrillsCleared))),
-            h('td', { class: 'lb-num' }, r.bestAccuracyStreak + ' câu')
+            h('td', { class: 'lb-td-rank' }, rankCell(r.rank)),
+            h('td', { class: 'lb-td-who' }, who),
+            h('td', { 'data-label': cols[2] }, tierPill(r.tier, r.tierName, r.hasLegendAura)),
+            h('td', { class: 'lb-num', 'data-label': cols[3] }, h('span', null, h('b', null, String(r.qualifyingExamsCompleted)), ' đề')),
+            h('td', { class: 'lb-num', 'data-label': cols[4] }, h('span', { class: 'tag ok' }, String(r.remedialDrillsCleared))),
+            h('td', { class: 'lb-num', 'data-label': cols[5] }, r.bestAccuracyStreak + ' câu')
           );
         } else {
           trEl = h('tr', { class: isMe ? 'is-me' : '' },
-            h('td', null, rankCell(r.rank)),
-            h('td', null, who),
-            h('td', { class: 'lb-num' }, h('b', null, String(r.bestScore10).replace('.', ',') + ' / 10')),
-            h('td', { class: 'lb-num' }, App.mmss(r.fastestDurationSec || 0)),
-            h('td', { class: 'lb-num' }, r.examPerfectionRate.toFixed(1) + '%'),
-            h('td', null, r.isPerfected
+            h('td', { class: 'lb-td-rank' }, rankCell(r.rank)),
+            h('td', { class: 'lb-td-who' }, who),
+            h('td', { class: 'lb-num', 'data-label': cols[2] }, h('b', null, String(r.bestScore10).replace('.', ',') + ' / 10')),
+            h('td', { class: 'lb-num', 'data-label': cols[3] }, App.mmss(r.fastestDurationSec || 0)),
+            h('td', { class: 'lb-num', 'data-label': cols[4] }, r.examPerfectionRate.toFixed(1) + '%'),
+            h('td', { 'data-label': cols[5] }, r.isPerfected
               ? h('span', { class: 'tag ok' }, App.icon('star'), '100% Hoàn hảo')
               : h('span', { class: 'tag warn' }, 'Đang khắc phục'))
           );
@@ -330,7 +330,7 @@
       });
 
       tbl.appendChild(tbody);
-      tableHost.appendChild(h('div', { class: 'card tbl-wrap lb-card-wrap' }, tbl));
+      tableHost.appendChild(h('div', { class: 'card tbl-wrap lb-card-wrap m-stack-wrap' }, tbl));
     }
 
     var unsubLive = P.subscribeLiveLeaderboards(function () {

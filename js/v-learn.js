@@ -8,7 +8,8 @@
     var hasV2 = !!(window.MT_LESSONS_V2 && window.MT_LESSONS_V2[l.code]);
     return h('a', { class: 'les', href: '#/lesson/' + l.code },
       h('span', { class: 'nm' }, h('span', { class: 'st ' + stc, 'aria-hidden': 'true' }, stc === 'done' ? App.icon('check') : null), h('span', null, l.name, h('span', { class: 'sr' }, l.status === 'done' ? ' (đã học)' : l.status ? ' (đang học)' : ' (chưa học)'))),
-      h('span', { class: 'tags' }, hasV2 ? h('span', { class: 'tag ok' }, 'Mất gốc v2') : null, l.status === 'done' ? h('span', { class: 'tag ok' }, 'Đã học') : l.status ? h('span', { class: 'tag acc' }, 'Đang học') : null, accTag(l.accuracy), h('span', { class: 'tag' }, l.questions + ' câu')));
+      h('span', { class: 'tags' }, hasV2 ? h('span', { class: 'tag ok' }, 'Mất gốc v2') : null, l.status === 'done' ? h('span', { class: 'tag ok' }, 'Đã học') : l.status ? h('span', { class: 'tag acc' }, 'Đang học') : null, accTag(l.accuracy), h('span', { class: 'tag' }, l.questions + ' câu')),
+      h('span', { class: 'les-chv', 'aria-hidden': 'true' }, App.icon('right')));
   }
   function stOf(l) { return l.status === 'done' ? 'done' : l.status ? 'doing' : 'todo'; }
 

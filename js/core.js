@@ -283,12 +283,54 @@
   });
 
   // ---------- Router ----------
+  var PEER_TAB_MAP = { '/': 1, '/learn': 1, '/exams': 1, '/remedial': 1 };
+  var navStack = [];
+  var lastRenderedPath = '';
+  var pendingNavHint = '';
+
+  function routeDepth(path) {
+    var p = String(path || '/');
+    if (PEER_TAB_MAP[p]) return 0;
+    if (/^\/(lesson|practice|exam|result|attempt|remedial|shared-exam|room)\/.+/.test(p)) return 2;
+    if (/^\/(exams\/(new|nguyen-du)|forum\/post\/.+|u\/(?!me$).+)/.test(p)) return 2;
+    return 1;
+  }
+
   App.route = function (pattern, view, opts) {
     var keys = []; var re = new RegExp('^' + pattern.replace(/:([a-zA-Z]+)/g, function (_, k) { keys.push(k); return '([^/]+)'; }) + '$');
     App.routes.push({ re: re, keys: keys, view: view, opts: opts || {} });
   };
   App.onLeave = function (fn) { App.leaveHooks.push(fn); };
   App.go = function (hash) { if (location.hash === hash) App.render(); else location.hash = hash; };
+  App.replace = function (hash) {
+    var norm = String(hash || '#/').charAt(0) === '#' ? String(hash) : ('#' + String(hash || '/'));
+    pendingNavHint = 'replace';
+    if (navStack.length) navStack[navStack.length - 1] = norm;
+    else navStack.push(norm);
+    if (window.history && typeof window.history.replaceState === 'function') {
+      try {
+        window.history.replaceState(null, '', location.pathname + location.search + norm);
+      } catch (_) {
+        location.replace(norm);
+        return;
+      }
+      App.render();
+    } else {
+      location.replace(norm);
+    }
+  };
+  App.navigateBack = function (fallbackHash) {
+    pendingNavHint = 'pop';
+    if (navStack.length >= 2 && window.history && typeof window.history.back === 'function') {
+      var prev = String(navStack[navStack.length - 2] || '');
+      if (prev && !/^#\/(attempt\/|login|register|forgot|setup)/.test(prev)) {
+        navStack.pop();
+        window.history.back();
+        return;
+      }
+    }
+    App.go(fallbackHash || '#/');
+  };
   App.parseHash = function () {
     var raw = location.hash.replace(/^#/, '') || '/'; var q = raw.indexOf('?');
     var path = q >= 0 ? raw.slice(0, q) : raw; var query = {};
@@ -348,6 +390,25 @@
     App.leaveHooks.splice(0).forEach(function (f) { try { f(); } catch (_) {} });
     document.body.classList.remove('focus'); document.body.classList.remove('exam-strict'); App.closeSheet && App.closeSheet(true);
     var p = App.parseHash(); var route = null; var params = {};
+    var curHash = location.hash || '#/';
+    var navDir = 'init';
+    if (lastRenderedPath) {
+      if (pendingNavHint === 'replace' || /^\/attempt\//.test(p.path)) navDir = 'replace';
+      else if (pendingNavHint === 'pop') navDir = 'pop';
+      else if (PEER_TAB_MAP[lastRenderedPath] && PEER_TAB_MAP[p.path]) navDir = 'tab';
+      else if (routeDepth(p.path) > routeDepth(lastRenderedPath)) navDir = 'push';
+      else if (routeDepth(p.path) < routeDepth(lastRenderedPath)) navDir = 'pop';
+      else navDir = 'tab';
+    } else if (/^\/attempt\//.test(p.path)) {
+      navDir = 'replace';
+    }
+    pendingNavHint = '';
+    lastRenderedPath = p.path;
+    if (!navStack.length || navStack[navStack.length - 1] !== curHash) {
+      if (navStack.length >= 2 && navStack[navStack.length - 2] === curHash) navStack.pop();
+      else navStack.push(curHash);
+      if (navStack.length > 32) navStack.shift();
+    }
     if (window.MTMusic && !/^\/attempt\//.test(p.path)) {
       if (window.MTMusic.setExamMode) window.MTMusic.setExamMode(null);
       else if (window.MTMusic.syncVisibility) window.MTMusic.syncVisibility();
@@ -364,6 +425,7 @@
     document.title = 'MathTutor — Ôn thi Toán THPT QG';
     Promise.resolve().then(function () { return route.view(params, p.query); }).then(function (node) {
       if (my !== renderToken) return; App.clear(main); if (node) main.appendChild(node);
+      main.setAttribute('data-nav-dir', navDir);
       main.classList.remove('pg-in'); void main.offsetWidth; main.classList.add('pg-in');
       if (window.MTMusic && window.MTMusic.syncVisibility) window.MTMusic.syncVisibility();
       window.scrollTo(0, 0);
@@ -388,11 +450,18 @@
   App.sheet = function (title, body) {
     App.closeSheet(true);
     var bg = h('div', { class: 'sheet-bg', onclick: function () { App.closeSheet(); } });
-    var el = h('div', { class: 'sheet', role: 'dialog', 'aria-modal': 'true', 'aria-label': title }, h('h3', null, title), body);
+    var closeBtn = h('button', {
+      type: 'button',
+      class: 'sheet-x',
+      'aria-label': 'Đóng ' + (title || 'bảng chọn'),
+      onclick: function () { App.closeSheet(); }
+    }, App.icon('x'));
+    var hd = h('div', { class: 'sheet-hd' }, h('h3', null, title), closeBtn);
+    var el = h('div', { class: 'sheet', role: 'dialog', 'aria-modal': 'true', 'aria-label': title }, hd, body);
     var key = function (e) { if (e.key === 'Escape') App.closeSheet(); };
     openSheet = { bg: bg, el: el, key: key, prev: document.activeElement };
     document.addEventListener('keydown', key); document.body.appendChild(bg); document.body.appendChild(el);
-    var f = el.querySelector('a,button'); if (f) f.focus({ preventScroll: true });
+    var f = el.querySelector('.more a, .more button, a, button:not(.sheet-x)'); if (f) f.focus({ preventScroll: true });
   };
 
   // ---------- Header / Sidebar / Bottom nav ----------
@@ -446,7 +515,13 @@
   var BN_MAIN = NAV_GROUPS[0].items;
   App._hdrHooks = [];
   App.onHeaderRender = function (fn) { if (typeof fn === 'function') App._hdrHooks.push(fn); };
-  function isOn(href, p) { return href === '#/' ? p === '/' : ('#' + p).indexOf(href) === 0 && (href !== '#/casio' || p === '/casio'); }
+  function isOn(href, p) {
+    if (href === '#/') return p === '/';
+    if (href === '#/learn') return p === '/learn' || p.indexOf('/lesson/') === 0;
+    if (href === '#/exams') return p.indexOf('/exams') === 0 || p.indexOf('/exam/') === 0 || p.indexOf('/result/') === 0 || p.indexOf('/attempt/') === 0;
+    if (href === '#/rooms') return p.indexOf('/rooms') === 0 || p.indexOf('/room/') === 0;
+    return ('#' + p).indexOf(href) === 0 && (href !== '#/casio' || p === '/casio');
+  }
   function setSbc(on) { document.body.classList.toggle('sbc', on); try { localStorage.setItem('sbc', on ? '1' : '0'); } catch (_) {} }
   try { if (localStorage.getItem('sbc') === '1') document.body.classList.add('sbc'); } catch (_) {}
   function themeBtn(cls) {
@@ -509,16 +584,40 @@
       ));
     }
 
-    // Bottom nav (mobile): 4 lối học chính (Trang chủ, Học, Luyện tập, Đề thi) + Thêm
+    // Bottom nav (mobile): 4 lối học chính (Trang chủ, Học, Đề thi, Luyện 10x) + Thêm
     var bn = App.clear(document.getElementById('bnav'));
     var mainHit = false;
     BN_MAIN.forEach(function (n) {
       var on = isOn(n[0], p);
       if (on) mainHit = true;
-      bn.appendChild(h('a', { href: n[0], class: on ? 'on' : '', 'aria-current': on ? 'page' : null }, App.icon(n[2]), h('span', null, n[3] || n[1])));
+      var tabRootPath = n[0].slice(1) || '/';
+      bn.appendChild(h('a', {
+        href: n[0],
+        class: on ? 'on' : '',
+        'aria-current': on ? 'page' : null,
+        onclick: function (ev) {
+          if (window.MTMobileShell && MTMobileShell.haptic) MTMobileShell.haptic('selection');
+          var curP = App.parseHash().path;
+          if (curP === tabRootPath) {
+            ev.preventDefault();
+            if (App.closeSheet) App.closeSheet();
+            if ((window.scrollY || 0) > 12) {
+              try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (_) { window.scrollTo(0, 0); }
+            }
+          }
+        }
+      }, App.icon(n[2]), h('span', null, n[3] || n[1])));
     });
     var moreOn = !mainHit && p !== '/';
-    bn.appendChild(h('button', { type: 'button', class: moreOn ? 'on' : '', 'aria-haspopup': 'dialog', onclick: function () { App.moreMenu(); } }, App.icon('more'), h('span', null, 'Thêm')));
+    bn.appendChild(h('button', {
+      type: 'button',
+      class: moreOn ? 'on' : '',
+      'aria-haspopup': 'dialog',
+      onclick: function () {
+        if (window.MTMobileShell && MTMobileShell.haptic) MTMobileShell.haptic('selection');
+        App.moreMenu();
+      }
+    }, App.icon('more'), h('span', null, 'Thêm')));
     if (window.LucianUI && LucianUI.enhanceBottomNav) LucianUI.enhanceBottomNav(bn);
 
     // Footer
@@ -544,22 +643,63 @@
     App._hdrHooks.forEach(function (fn) { try { fn(); } catch (_) {} });
   };
   App.moreMenu = function () {
-    var u = App.state.user; var m = h('div', { class: 'more' });
+    var curP = App.parseHash().path;
+    var u = App.state.user;
+    var m = h('div', { class: 'more' });
+    function makeLink(href, iconName, label) {
+      var active = isOn(href, curP);
+      return h('a', {
+        href: href,
+        class: 'more-row' + (active ? ' is-cur' : ''),
+        'aria-current': active ? 'page' : null,
+        onclick: function () { App.closeSheet(true); }
+      },
+        h('span', { class: 'more-ic' }, App.icon(iconName)),
+        h('span', { class: 'more-lbl' }, label),
+        h('span', { class: 'more-chv', 'aria-hidden': 'true' }, App.icon('right'))
+      );
+    }
+    function makeAction(iconName, label, fn, danger) {
+      return h('button', {
+        type: 'button',
+        class: 'more-row' + (danger ? ' is-danger' : ''),
+        onclick: fn
+      },
+        h('span', { class: 'more-ic' }, App.icon(iconName)),
+        h('span', { class: 'more-lbl' }, label),
+        danger ? null : h('span', { class: 'more-chv', 'aria-hidden': 'true' }, App.icon('right'))
+      );
+    }
     function addSec(title, arr) {
       m.appendChild(h('div', { class: 'more-sec' }, title));
-      arr.forEach(function (n) { m.appendChild(h('a', { href: n[0], onclick: function () { App.closeSheet(true); } }, App.icon(n[2]), n[1])); });
+      var grp = h('div', { class: 'more-group' });
+      arr.forEach(function (n) { grp.appendChild(makeLink(n[0], n[2], n[1])); });
+      m.appendChild(grp);
     }
     addSec('Trợ giúp Toán', NAV_GROUPS[1].items);
     addSec('Cộng đồng & Thưởng', NAV_GROUPS[2].items);
     addSec('Mở rộng', NAV_MORE);
-    m.appendChild(h('div', { class: 'more-sec' }, 'Tài khoản & Hệ thống')); if (window.MTUserPalette) m.appendChild(h('button', { type: 'button', onclick: function () { App.closeSheet(true); MTUserPalette.openModal(); } }, App.icon('palette'), 'Tùy chỉnh màu sắc cá nhân'));
-    m.appendChild(h('button', { type: 'button', onclick: function () { App.closeSheet(true); if (window.MTAppDownload && MTAppDownload.openModal) MTAppDownload.openModal(); else App.go('#/download'); } }, App.icon('download'), 'Tải App Android (.apk) & iOS (DNS)'));
-    if (u && u.role === 'admin') m.appendChild(h('a', { href: '#/admin', onclick: function () { App.closeSheet(true); } }, App.icon('shield'), 'Quản trị'));
-    if (u) m.appendChild(h('a', { href: '#/account', onclick: function () { App.closeSheet(true); } }, App.icon('user'), 'Tài khoản'));
-    if (window.MTStatic) m.appendChild(h('a', { href: '#/settings', onclick: function () { App.closeSheet(true); } }, App.icon('gear'), 'Cài đặt dữ liệu'));
-    m.appendChild(h('a', { href: '#/status', onclick: function () { App.closeSheet(true); } }, App.icon('check'), 'Trạng thái & kiểm chứng'));
-    if (u) m.appendChild(h('button', { type: 'button', onclick: function () { App.closeSheet(true); App.confirmLogout(); } }, App.icon('out'), 'Đăng xuất'));
-    else m.appendChild(h('a', { href: '#/login', onclick: function () { App.closeSheet(true); } }, App.icon('user'), 'Đăng nhập'));
+
+    m.appendChild(h('div', { class: 'more-sec' }, 'Tài khoản & Hệ thống'));
+    var sysGrp = h('div', { class: 'more-group' });
+    if (window.MTUserPalette) {
+      sysGrp.appendChild(makeAction('palette', 'Tùy chỉnh màu sắc cá nhân', function () { App.closeSheet(true); MTUserPalette.openModal(); }));
+    }
+    sysGrp.appendChild(makeAction('download', 'Tải App Android (.apk) & iOS (DNS)', function () {
+      App.closeSheet(true);
+      if (window.MTAppDownload && MTAppDownload.openModal) MTAppDownload.openModal();
+      else App.go('#/download');
+    }));
+    if (u && u.role === 'admin') sysGrp.appendChild(makeLink('#/admin', 'shield', 'Quản trị'));
+    if (u) sysGrp.appendChild(makeLink('#/account', 'user', 'Tài khoản'));
+    if (window.MTStatic) sysGrp.appendChild(makeLink('#/settings', 'gear', 'Cài đặt dữ liệu'));
+    sysGrp.appendChild(makeLink('#/status', 'check', 'Trạng thái & kiểm chứng'));
+    if (u) {
+      sysGrp.appendChild(makeAction('out', 'Đăng xuất', function () { App.closeSheet(true); App.confirmLogout(); }, true));
+    } else {
+      sysGrp.appendChild(makeLink('#/login', 'user', 'Đăng nhập'));
+    }
+    m.appendChild(sysGrp);
     App.sheet('Menu', m);
   };
   App.searchBox = function () {

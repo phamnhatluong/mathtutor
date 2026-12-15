@@ -8,7 +8,8 @@
     var hasV2 = !!(window.MT_LESSONS_V2 && window.MT_LESSONS_V2[l.code]);
     return h('a', { class: 'les', href: '#/lesson/' + l.code },
       h('span', { class: 'nm' }, h('span', { class: 'st ' + stc, 'aria-hidden': 'true' }, stc === 'done' ? App.icon('check') : null), h('span', null, l.name, h('span', { class: 'sr' }, l.status === 'done' ? ' (đã học)' : l.status ? ' (đang học)' : ' (chưa học)'))),
-      h('span', { class: 'tags' }, hasV2 ? h('span', { class: 'tag ok' }, 'Mất gốc v2') : null, l.status === 'done' ? h('span', { class: 'tag ok' }, 'Đã học') : l.status ? h('span', { class: 'tag acc' }, 'Đang học') : null, accTag(l.accuracy), h('span', { class: 'tag' }, l.questions + ' câu')));
+      h('span', { class: 'tags' }, hasV2 ? h('span', { class: 'tag ok' }, 'Mất gốc v2') : null, l.status === 'done' ? h('span', { class: 'tag ok' }, 'Đã học') : l.status ? h('span', { class: 'tag acc' }, 'Đang học') : null, accTag(l.accuracy), h('span', { class: 'tag' }, l.questions + ' câu')),
+      h('span', { class: 'les-chv', 'aria-hidden': 'true' }, App.icon('right')));
   }
   function stOf(l) { return l.status === 'done' ? 'done' : l.status ? 'doing' : 'todo'; }
 
@@ -18,7 +19,7 @@
       var all = []; r.grades.forEach(function (g) { g.chapters.forEach(function (c) { c.lessons.forEach(function (l) { all.push(l); }); }); });
       var done = all.filter(function (l) { return l.status === 'done'; }).length, doing = all.filter(function (l) { return l.status && l.status !== 'done'; }).length;
       root.appendChild(h('div', { class: 'page-head' }, h('div', null, h('h1', null, 'Học theo chương'), h('p', { class: 'muted' }, all.length + ' bài · ' + done + ' đã học · ' + doing + ' đang học')),
-        h('div', { style: { minWidth: '200px', flex: '0 1 280px', width: '100%' } }, h('div', { class: 'bar ok', role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': all.length, 'aria-valuenow': done, 'aria-label': 'Tiến độ học' }, h('i', { style: { width: (all.length ? Math.round(100 * done / all.length) : 0) + '%' } })))));
+        h('div', { class: 'page-head-prog' }, h('div', { class: 'bar ok', role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': all.length, 'aria-valuenow': done, 'aria-label': 'Tiến độ học' }, h('i', { style: { width: (all.length ? Math.round(100 * done / all.length) : 0) + '%' } })))));
       var f = { q: '', grade: 'all', status: 'all', sort: 'default' };
       var qin = h('input', { type: 'search', placeholder: 'Tìm bài hoặc chương…', 'aria-label': 'Tìm bài hoặc chương' });
       var sort = h('select', { 'aria-label': 'Sắp xếp' }, [['default', 'Thứ tự sách'], ['name', 'Tên A → Z'], ['acc', 'Độ chính xác thấp trước'], ['q', 'Nhiều câu nhất']].map(function (o) { return h('option', { value: o[0] }, o[1]); }));

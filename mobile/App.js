@@ -8,6 +8,7 @@ import {
   Pressable,
   StyleSheet,
   Text,
+  Vibration,
   View,
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
@@ -108,6 +109,12 @@ export default function App() {
         setTheme({ dark, bg });
       } else if (msg.type === 'backResult' && !msg.handled) {
         handleBackNavigation();
+      } else if (msg.type === 'haptic') {
+        try {
+          if (Platform.OS === 'android') {
+            Vibration.vibrate(msg.kind === 'selection' ? 6 : 12);
+          }
+        } catch (_) {}
       }
     },
     [handleBackNavigation]

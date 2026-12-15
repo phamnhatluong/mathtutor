@@ -169,3 +169,79 @@ test('Phone video regressions: #416 scrollable thumb width, page-head column fle
   assert.ok(!polishCss.includes('html[data-safe-inset-handled="both"] {\n  --sat: 0px !important;'));
   assert.ok(!/data-safe-inset-handled[^\n{]*\{\s*--sat:\s*0px\s*!important/s.test(polishCss));
 });
+
+test('Appllama mobile laws: sheet physics, edge swipe-back grammar, haptics, one-way doors, HIG Inset Grouped lists, and mobile card tables', async () => {
+  const MTMobileShell = (await import('../js/mt-mobile-shell.js')).default;
+  const polishCss = fs.readFileSync(path.join(ROOT, 'css', 'app-mobile-polish.css'), 'utf8');
+  const coreJs = fs.readFileSync(path.join(ROOT, 'js', 'core.js'), 'utf8');
+  const examJs = fs.readFileSync(path.join(ROOT, 'js', 'v-exam.js'), 'utf8');
+  const miscJs = fs.readFileSync(path.join(ROOT, 'js', 'v-misc.js'), 'utf8');
+  const lbJs = fs.readFileSync(path.join(ROOT, 'js', 'v-leaderboards.js'), 'utf8');
+  const learnJs = fs.readFileSync(path.join(ROOT, 'js', 'v-learn.js'), 'utf8');
+
+  // 1. Sheet gesture physics: rubber-band upward pull & projected momentum flick commit
+  assert.equal(MTMobileShell.rubberBandSheetOffset(100), 100);
+  assert.equal(MTMobileShell.rubberBandSheetOffset(-100), -18);
+  assert.equal(MTMobileShell.shouldCommitSheetDismiss(30, 0.05, 400), false); // short slow drag snaps back
+  assert.equal(MTMobileShell.shouldCommitSheetDismiss(140, 0.05, 400), true); // deep drag (>30% height) dismisses
+  assert.equal(MTMobileShell.shouldCommitSheetDismiss(38, 0.85, 400), true); // fast flick commits even on short drag
+  assert.equal(MTMobileShell.shouldCommitSheetDismiss(10, 0.9, 400), false); // micro-jitter <=18px never dismisses
+
+  // 2. Left-edge swipe-back route hierarchy: blocks peer tabs, 3D world, auth walls, and active exam attempts
+  assert.equal(MTMobileShell.resolveParentHash('#/'), null);
+  assert.equal(MTMobileShell.resolveParentHash('#/learn'), null);
+  assert.equal(MTMobileShell.resolveParentHash('#/exams'), null);
+  assert.equal(MTMobileShell.resolveParentHash('#/remedial'), null);
+  assert.equal(MTMobileShell.resolveParentHash('#/attempt/42'), null);
+  assert.equal(MTMobileShell.resolveParentHash('#/world'), null);
+  assert.equal(MTMobileShell.resolveParentHash('#/login'), null);
+  assert.equal(MTMobileShell.resolveParentHash('#/lesson/12-c1-b1'), '#/learn');
+  assert.equal(MTMobileShell.resolveParentHash('#/exam/9'), '#/exams');
+  assert.equal(MTMobileShell.resolveParentHash('#/result/9'), '#/exams');
+  assert.equal(MTMobileShell.resolveParentHash('#/exams/new'), '#/exams');
+  assert.equal(MTMobileShell.resolveParentHash('#/remedial/drill-1'), '#/remedial');
+  assert.equal(MTMobileShell.resolveParentHash('#/forum/post/abc'), '#/forum');
+  assert.equal(MTMobileShell.resolveParentHash('#/formulas'), '#/');
+
+  // 3. Haptics punctuation respects prefers-reduced-motion and posts to Expo / vibrates on mobile
+  const posted = [];
+  let vibrated = null;
+  const rmWin = {
+    matchMedia: () => ({ matches: true }),
+    ReactNativeWebView: { postMessage: (s) => posted.push(s) },
+    navigator: { vibrate: (p) => { vibrated = p; return true; } },
+  };
+  assert.equal(MTMobileShell.haptic('selection', rmWin), false);
+  assert.equal(posted.length, 0);
+  assert.equal(vibrated, null);
+
+  const okWin = {
+    matchMedia: () => ({ matches: false }),
+    ReactNativeWebView: { postMessage: (s) => posted.push(JSON.parse(s)) },
+    navigator: { vibrate: (p) => { vibrated = p; return true; } },
+  };
+  assert.equal(MTMobileShell.haptic('selection', okWin), true);
+  assert.equal(posted[0].type, 'haptic');
+  assert.equal(posted[0].kind, 'selection');
+  assert.equal(vibrated, 6);
+
+  // 4. Navigation laws: peer tab fade vs push/pop, active tab re-tap scroll-to-top, and App.replace one-way doors
+  assert.ok(coreJs.includes('App.replace = function'));
+  assert.ok(coreJs.includes('App.navigateBack = function'));
+  assert.ok(coreJs.includes("setAttribute('data-nav-dir', navDir)"));
+  assert.ok(coreJs.includes("scrollTo({ top: 0, behavior: 'smooth' })"));
+  assert.ok(examJs.includes("(App.replace || App.go)('#/result/' + p.id)"));
+  assert.ok(miscJs.includes('var navReplace = App.replace || App.go'));
+
+  // 5. Apple HIG Inset Grouped Menu & Press Feedback Law (list rows highlight without scaling; buttons scale 0.97)
+  assert.ok(coreJs.includes("class: 'more-group'") && coreJs.includes("class: 'more-ic'") && coreJs.includes("class: 'more-chv'"));
+  assert.ok(learnJs.includes("class: 'les-chv'"));
+  assert.ok(polishCss.includes('transform: scale(0.97)'));
+  assert.ok(/\.les:active[\s\S]*?transform:\s*none\s*!important/s.test(polishCss));
+  assert.ok(/\.sheet\s+\.more-group\s+a:active[\s\S]*?transform:\s*none\s*!important/s.test(polishCss));
+
+  // 6. Multi-column list tables adapt into mobile stacked cards on <= 639px
+  assert.ok(examJs.includes("class: 't m-stack-tbl'"));
+  assert.ok(lbJs.includes("class: 't lb-table m-stack-tbl'"));
+  assert.ok(polishCss.includes('table.t.m-stack-tbl td[data-label]::before'));
+});
