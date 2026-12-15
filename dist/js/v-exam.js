@@ -67,7 +67,8 @@
         h('h1', null, 'Kho đề thi thử'),
         h('div', { class: 'row', style: { gap: '8px', flexWrap: 'wrap' } },
           h('a', { class: 'btn pri', href: '#/exams/new', onclick: function (ev) { guardExamAuth(ev, '/exams/new', 'Đăng nhập hoặc đăng ký để tạo đề thi tự chọn theo ma trận.'); } }, App.icon('plus'), 'Tạo đề thi thử'),
-          h('a', { class: 'btn', href: '#/materials?tab=upload_exam', onclick: function (ev) { guardExamAuth(ev, '/materials?tab=upload_exam', 'Đăng nhập hoặc đăng ký để đăng tải đề thi lên kho đề.'); } }, App.icon('upload'), 'Tải đề lên')
+          h('a', { class: 'btn', href: '#/materials?tab=upload_exam', onclick: function (ev) { guardExamAuth(ev, '/materials?tab=upload_exam', 'Đăng nhập hoặc đăng ký để đăng tải đề thi lên kho đề.'); } }, App.icon('upload'), 'Tải đề lên'),
+          h('a', { class: 'btn po-exam-cta', href: '#/cheat' }, App.icon('shield'), 'Giám sát gian lận AI')
         )
       ));
 

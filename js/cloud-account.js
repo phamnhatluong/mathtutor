@@ -20,7 +20,7 @@
   function folderRoot() { var f = String((cfg().cloudinary || {}).folder || 'mathtutor').replace(/[^A-Za-z0-9_\-\/]/g, '').replace(/^\/+|\/+$/g, ''); return f || 'mathtutor'; }
 
   // ------------------------------------------------------------------ hàm thuần
-  var REASONS = ['quay ra sau', 'liếc sang nhìn bài', 'cúi xuống'];
+  var REASONS = ['quay ra sau', 'liếc sang nhìn bài', 'cúi xuống', 'sử dụng điện thoại'];
   function safeUid(uid) { return /^[A-Za-z0-9_\-]{6,128}$/.test(String(uid || '')) ? String(uid) : null; }
   function validImageUrl(u) { return typeof u === 'string' && u.length < 600 && /^https:\/\/res\.cloudinary\.com\/[A-Za-z0-9_\-]+\/image\/upload\/[^\s"'<>\\]+$/.test(u); }
   function thumbUrl(u, w) { return validImageUrl(u) ? u.replace('/image/upload/', '/image/upload/w_' + (w || 240) + ',c_limit,q_auto,f_auto/') : ''; }
@@ -334,10 +334,12 @@
   // ------------------------------------------------------------------ Truy cập Firestore trực tiếp cho diễn đàn / trò chuyện
   /** Trả về {F: SDK Firestore, db, uid} sau khi đăng nhập; module diễn đàn dùng F.collection/doc/query/onSnapshot... trực tiếp. */
   function fsApi() { return needFs().then(function (st) { return { F: st.FS, db: st.db, uid: state.user && state.user.uid }; }); }
+  function getIdToken() {
+    if (!S || !S.auth || !S.auth.currentUser || typeof S.auth.currentUser.getIdToken !== 'function') return Promise.resolve('');
+    return S.auth.currentUser.getIdToken().catch(function () { return ''; });
+  }
 
-
-
-  return { uploadImage: uploadImage, fsApi: fsApi, getProfile: getProfile, saveProfile: saveProfile, listProfiles: listProfiles, saveScore: saveScore, listScores: listScores, deleteScore: deleteScore, sendVerification: sendVerification, reloadUser: reloadUser, setDisplayName: setDisplayName, saveAvatar: saveAvatar, loadAvatar: loadAvatar, deleteAvatar: deleteAvatar, saveProfileBg: saveProfileBg, loadProfileBg: loadProfileBg, sanitizeProfileBg: sanitizeProfileBg, state: state, cfg: cfg, firebaseReady: firebaseReady, cloudinaryReady: cloudinaryReady, deleteReady: function () { return !!cfg().deleteEndpoint; }, folderRoot: folderRoot, init: init, onAuth: onAuth, signIn: signIn, signUp: signUp, signInGoogle: signInGoogle, signInAnonymous: signInAnonymous, whenAuthReady: whenAuthReady, ensureAnonymousOrCurrentUser: ensureAnonymousOrCurrentUser, linkWithEmail: linkWithEmail, linkWithGoogle: linkWithGoogle, resetPassword: resetPassword, signOut: signOut,
+  return { getIdToken: getIdToken, uploadImage: uploadImage, fsApi: fsApi, getProfile: getProfile, saveProfile: saveProfile, listProfiles: listProfiles, saveScore: saveScore, listScores: listScores, deleteScore: deleteScore, sendVerification: sendVerification, reloadUser: reloadUser, setDisplayName: setDisplayName, saveAvatar: saveAvatar, loadAvatar: loadAvatar, deleteAvatar: deleteAvatar, saveProfileBg: saveProfileBg, loadProfileBg: loadProfileBg, sanitizeProfileBg: sanitizeProfileBg, state: state, cfg: cfg, firebaseReady: firebaseReady, cloudinaryReady: cloudinaryReady, deleteReady: function () { return !!cfg().deleteEndpoint; }, folderRoot: folderRoot, init: init, onAuth: onAuth, signIn: signIn, signUp: signUp, signInGoogle: signInGoogle, signInAnonymous: signInAnonymous, whenAuthReady: whenAuthReady, ensureAnonymousOrCurrentUser: ensureAnonymousOrCurrentUser, linkWithEmail: linkWithEmail, linkWithGoogle: linkWithGoogle, resetPassword: resetPassword, signOut: signOut,
     uploadImage: uploadImage, deleteImages: deleteImages, saveReport: saveReport, listReports: listReports, getReport: getReport, deleteReport: deleteReport,
     buildReport: buildReport, sanitizeReport: sanitizeReport, thumbUrl: thumbUrl, validImageUrl: validImageUrl, publicIdOk: publicIdOk, safeUid: safeUid, parseReportName: parseReportName, reportName: reportName, makeQueue: makeQueue, errMsg: errMsg, isPlaceholder: isPlaceholder };
 });

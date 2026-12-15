@@ -25,20 +25,25 @@
     glanceNose: 0.12,    // nose_offset > 0.12 * body_w
     bowRatio: 0.10,      // nose_y > shoulder_mid_y + 0.10 * body_h
     sampleMs: 250,       // ~4 khung/giây
-    sustainMs: 1500,     // phải kéo dài ít nhất ngần này mới báo
+    sustainMs: 1500,     // tư thế phải kéo dài ít nhất ngần này mới báo
     cooldownMs: 8000,    // = ALERT_COOLDOWN_SECONDS (config.py)
-    maxPeople: 2,        // bản gốc: 8 (lớp học). Một học sinh/một camera → 2 là đủ để vẫn thấy người thứ hai
+    phoneConf: 0.35,     // ngưỡng tin cậy nhận diện điện thoại (COCO 'cell phone')
+    phoneSampleEvery: 2, // quét vật thể điện thoại mỗi ~0.5s để nhẹ CPU trên di động
+    phoneCooldownMs: 12000, // chống gửi lặp email liên tục cho cùng 1 chiếc điện thoại
+    maxPeople: 2,        // bản gốc: 8 (lớp học). Một học sinh/một camera → 2; giám sát phòng học mở tới 8
     version: '0.10.21',  // phiên bản @mediapipe/tasks-vision (ghim cố định; đổi được bằng MT_CONFIG.poseVersion)
-    model: 'vendor/mediapipe/pose_landmarker_lite.task'
+    model: 'vendor/mediapipe/pose_landmarker_lite.task',
+    objectModel: 'https://storage.googleapis.com/mediapipe-models/object_detector/efficientdet_lite0/int8/1/efficientdet_lite0.tflite'
   };
 
-  // Nhãn của bản Python → loại sự kiện trong nhật ký thi
+  // Nhãn của bản Python + nhận diện điện thoại → loại sự kiện trong nhật ký thi
   var REASON_TO_EVENT = {
     'quay ra sau': 'pose_turn_back',
     'liếc sang nhìn bài': 'pose_glance',
-    'cúi xuống': 'pose_bow'
+    'cúi xuống': 'pose_bow',
+    'sử dụng điện thoại': 'pose_phone'
   };
-  var EVENT_TYPES = ['pose_turn_back', 'pose_glance', 'pose_bow'];
+  var EVENT_TYPES = ['pose_turn_back', 'pose_glance', 'pose_bow', 'pose_phone'];
 
   // ---------------------------------------------------------------- LUẬT (port 1-1 từ pose_engine.py)
   /**
@@ -80,15 +85,51 @@
     return list;
   }
 
+  /** Trích xuất danh sách điện thoại phát hiện được từ kết quả ObjectDetector (thuần logic, kiểm thử được bằng Node). */
+  function extractPhoneDetections(detResult, w, h, minScore) {
+    var thresh = minScore != null ? minScore : CFG.phoneConf;
+    var dets = (detResult && Array.isArray(detResult.detections)) ? detResult.detections : [];
+    var phones = [];
+    var fw = Math.max(1, Number(w) || 640);
+    var fh = Math.max(1, Number(h) || 480);
+    dets.forEach(function (d) {
+      var cats = (d && Array.isArray(d.categories)) ? d.categories : [];
+      var hit = null;
+      for (var i = 0; i < cats.length; i++) {
+        var nm = String((cats[i] && (cats[i].categoryName || cats[i].displayName)) || '').toLowerCase().trim();
+        var sc = Number(cats[i] && cats[i].score) || 0;
+        if ((nm === 'cell phone' || nm === 'mobile phone' || nm === 'phone' || nm === 'smartphone') && sc >= thresh) {
+          hit = { category: nm, score: Math.round(sc * 1000) / 1000 };
+          break;
+        }
+      }
+      if (!hit) return;
+      var bb = (d && d.boundingBox) || {};
+      var bx = Math.max(0, Math.min(fw - 1, Math.round(Number(bb.originX) || 0)));
+      var by = Math.max(0, Math.min(fh - 1, Math.round(Number(bb.originY) || 0)));
+      var bw = Math.max(8, Math.min(fw - bx, Math.round(Number(bb.width) || 64)));
+      var bh = Math.max(8, Math.min(fh - by, Math.round(Number(bb.height) || 64)));
+      phones.push({
+        label: 'Điện thoại',
+        category: 'cell phone',
+        score: hit.score,
+        box: { x: bx, y: by, width: bw, height: bh }
+      });
+    });
+    return phones;
+  }
+
   // ---------------------------------------------------------------- BỘ LỌC THEO THỜI GIAN
   /**
    * Nhận từng mẫu (reasons đang đúng tại thời điểm now) → trả về các sự kiện cần ghi.
-   * Một lý do phải đúng liên tục ≥ sustainMs; sau khi báo, im lặng cooldownMs rồi mới báo lại.
-   * Mẫu không có lý do nào → xóa bộ đếm (đứt quãng thì tính lại từ đầu).
+   * Tư thế phải đúng liên tục ≥ sustainMs; riêng 'sử dụng điện thoại' báo TỨC THÌ (phoneSustainMs = 0: thấy điện thoại = báo cáo ngay).
    */
   function createTracker(opts) {
     opts = opts || {};
-    var sustain = opts.sustainMs != null ? opts.sustainMs : CFG.sustainMs, cool = opts.cooldownMs != null ? opts.cooldownMs : CFG.cooldownMs;
+    var sustain = opts.sustainMs != null ? opts.sustainMs : CFG.sustainMs;
+    var cool = opts.cooldownMs != null ? opts.cooldownMs : CFG.cooldownMs;
+    var phoneSustain = opts.phoneSustainMs != null ? opts.phoneSustainMs : 0;
+    var phoneCool = opts.phoneCooldownMs != null ? opts.phoneCooldownMs : CFG.phoneCooldownMs;
     var since = {}, last = {};
     return {
       push: function (reasons, now) {
@@ -97,7 +138,9 @@
         reasons.forEach(function (r) {
           if (since[r] === undefined) since[r] = now;
           var dur = now - since[r];
-          if (dur >= sustain && (last[r] === undefined || now - last[r] >= cool)) {
+          var needSustain = r === 'sử dụng điện thoại' ? phoneSustain : sustain;
+          var needCool = r === 'sử dụng điện thoại' ? phoneCool : cool;
+          if (dur >= needSustain && (last[r] === undefined || now - last[r] >= needCool)) {
             last[r] = now;
             out.push({ type: REASON_TO_EVENT[r] || 'pose_glance', reason: r, durationMs: Math.round(dur) });
           }
@@ -133,13 +176,168 @@
     return libPromise;
   }
 
-  function createLandmarker(numPoses) {
+  function createLandmarker(numPoses, runningMode) {
     return loadLib().then(function (L) {
       return L.m.PoseLandmarker.createFromOptions(L.fileset, {
         baseOptions: { modelAssetPath: abs(conf().poseModel || CFG.model), delegate: 'CPU' },
-        runningMode: 'VIDEO', numPoses: numPoses || CFG.maxPeople,
+        runningMode: runningMode || 'VIDEO', numPoses: numPoses || CFG.maxPeople,
         minPoseDetectionConfidence: 0.5, minPosePresenceConfidence: 0.5, minTrackingConfidence: 0.5
       });
+    });
+  }
+
+  var sharedObjDetectorP = null;
+  function createObjectDetector() {
+    if (sharedObjDetectorP) return sharedObjDetectorP;
+    sharedObjDetectorP = loadLib().then(function (L) {
+      if (!L || !L.m || !L.m.ObjectDetector || typeof L.m.ObjectDetector.createFromOptions !== 'function') {
+        return null;
+      }
+      return L.m.ObjectDetector.createFromOptions(L.fileset, {
+        baseOptions: { modelAssetPath: conf().objectModel || CFG.objectModel, delegate: 'CPU' },
+        runningMode: 'IMAGE',
+        scoreThreshold: conf().phoneConf || CFG.phoneConf,
+        maxResults: 6,
+        categoryAllowlist: ['cell phone']
+      });
+    }).catch(function () {
+      sharedObjDetectorP = null;
+      return null;
+    });
+    return sharedObjDetectorP;
+  }
+
+  var sharedImagePoseP = null;
+  function getSharedImageLandmarker(maxPeople) {
+    if (sharedImagePoseP) return sharedImagePoseP;
+    sharedImagePoseP = createLandmarker(maxPeople || 8, 'IMAGE').catch(function (e) {
+      sharedImagePoseP = null;
+      throw e;
+    });
+    return sharedImagePoseP;
+  }
+
+  /**
+   * Quét bất kỳ phần tử hình ảnh/video nào (<video>, <img>, <canvas>) cho giám sát CẢ PHÒNG HỌC (WebRTC tiles / ảnh kiểm tra).
+   */
+  function scanVisualElement(el, opts) {
+    opts = opts || {};
+    var wantPose = opts.pose !== false;
+    var wantPhone = opts.phone !== false;
+    var w = Number(el && (el.videoWidth || el.naturalWidth || el.width)) || 640;
+    var h = Number(el && (el.videoHeight || el.naturalHeight || el.height)) || 480;
+    if (!el || w < 16 || h < 16) {
+      return Promise.resolve({ reasons: [], peopleCount: 0, phones: [], perPersonReasons: [], width: w, height: h });
+    }
+    return Promise.all([
+      wantPose ? getSharedImageLandmarker(opts.maxPeople || 8).catch(function () { return null; }) : Promise.resolve(null),
+      wantPhone ? createObjectDetector() : Promise.resolve(null)
+    ]).then(function (models) {
+      var poseLm = models[0], objDet = models[1];
+      var reasonsSet = {}, reasons = [], perPerson = [], peopleCount = 0, phones = [];
+      if (poseLm && typeof poseLm.detect === 'function') {
+        try {
+          var pr = poseLm.detect(el);
+          var lms = (pr && pr.landmarks) || [];
+          peopleCount = lms.length;
+          lms.forEach(function (lm) {
+            var ar = analyze(lm, w, h).reasons;
+            perPerson.push(ar);
+            ar.forEach(function (r) { if (!reasonsSet[r]) { reasonsSet[r] = 1; reasons.push(r); } });
+          });
+        } catch (_) {}
+      }
+      if (objDet && typeof objDet.detect === 'function') {
+        try {
+          var dr = objDet.detect(el);
+          phones = extractPhoneDetections(dr, w, h);
+          if (phones.length && !reasonsSet['sử dụng điện thoại']) {
+            reasonsSet['sử dụng điện thoại'] = 1;
+            reasons.unshift('sử dụng điện thoại');
+          }
+        } catch (_) {}
+      }
+      return {
+        reasons: reasons,
+        peopleCount: peopleCount,
+        phones: phones,
+        perPersonReasons: perPerson,
+        width: w,
+        height: h
+      };
+    });
+  }
+
+  /**
+   * Chụp ảnh bằng chứng từ <video>/<img>/<canvas>, đóng khung đỏ quanh ĐIỆN THOẠI và in tem thời gian + học sinh + phòng thi.
+   */
+  function captureEvidencePhoto(sourceEl, meta) {
+    meta = meta || {};
+    return new Promise(function (resolve) {
+      try {
+        var sw = Number(sourceEl && (sourceEl.videoWidth || sourceEl.naturalWidth || sourceEl.width)) || 640;
+        var sh = Number(sourceEl && (sourceEl.videoHeight || sourceEl.naturalHeight || sourceEl.height)) || 480;
+        var maxW = Math.min(Number(meta.maxWidth) || 640, sw);
+        var scale = maxW / Math.max(1, sw);
+        var cw = Math.max(240, Math.round(sw * scale));
+        var ch = Math.max(180, Math.round(sh * scale));
+        var c = document.createElement('canvas');
+        c.width = cw;
+        c.height = ch;
+        var ctx = c.getContext('2d');
+        ctx.drawImage(sourceEl, 0, 0, cw, ch);
+
+        var phones = Array.isArray(meta.phones) ? meta.phones : [];
+        phones.forEach(function (ph) {
+          if (!ph || !ph.box) return;
+          var x = Math.round(ph.box.x * scale);
+          var y = Math.round(ph.box.y * scale);
+          var w = Math.round(ph.box.width * scale);
+          var h = Math.round(ph.box.height * scale);
+          ctx.save();
+          ctx.strokeStyle = '#DC2626';
+          ctx.lineWidth = 3;
+          ctx.strokeRect(x, y, w, h);
+          var tag = 'ĐIỆN THOẠI ' + Math.round((ph.score || 0.5) * 100) + '%';
+          ctx.font = 'bold 12px sans-serif';
+          var tw = Math.ceil(ctx.measureText(tag).width) + 12;
+          var ty = y >= 24 ? y - 22 : y + 2;
+          ctx.fillStyle = '#DC2626';
+          ctx.fillRect(x, ty, tw, 20);
+          ctx.fillStyle = '#FFFFFF';
+          ctx.fillText(tag, x + 6, ty + 14);
+          ctx.restore();
+        });
+
+        // Forensic timestamp & student/room banner at bottom
+        var barH = 44;
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.82)';
+        ctx.fillRect(0, ch - barH, cw, barH);
+        var isPhone = phones.length > 0 || /điện thoại|phone/i.test(String(meta.reasonLabel || ''));
+        ctx.fillStyle = isPhone ? '#EF4444' : '#F59E0B';
+        ctx.fillRect(0, ch - barH, 5, barH);
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = 'bold 12px sans-serif';
+        var line1 = (meta.reasonLabel || 'CẢNH BÁO GIAN LẬN') + (meta.studentName ? (' · HS: ' + meta.studentName) : '');
+        ctx.fillText(line1.slice(0, 72), 12, ch - barH + 17);
+        ctx.fillStyle = '#CBD5E1';
+        ctx.font = '11px sans-serif';
+        var ts = new Date().toLocaleString('vi-VN');
+        var line2 = [ts, meta.roomTitle || meta.examTitle || 'MathTutor Proctor', meta.schoolName || ''].filter(Boolean).join(' · ');
+        ctx.fillText(line2.slice(0, 86), 12, ch - barH + 34);
+
+        var quality = Number(meta.quality) || 0.76;
+        var dataUrl = c.toDataURL('image/jpeg', quality);
+        if (typeof c.toBlob === 'function') {
+          c.toBlob(function (blob) {
+            resolve({ dataUrl: dataUrl, blob: blob, width: cw, height: ch });
+          }, 'image/jpeg', quality);
+        } else {
+          resolve({ dataUrl: dataUrl, blob: null, width: cw, height: ch });
+        }
+      } catch (_) {
+        resolve(null);
+      }
     });
   }
 
@@ -149,7 +347,15 @@
    */
   function createMonitor(cb) {
     cb = cb || {};
-    var stream = null, video = null, landmarker = null, timer = null, running = false, tracker = createTracker(), lastTime = -1;
+    var stream = null, video = null, landmarker = null, objDetector = null, timer = null, running = false;
+    var tracker = createTracker({
+      sustainMs: cb.sustainMs,
+      cooldownMs: cb.cooldownMs,
+      phoneSustainMs: cb.phoneSustainMs,
+      phoneCooldownMs: cb.phoneCooldownMs
+    });
+    var lastTime = -1, frameTick = 0, lastPhones = [];
+    var detectPhonesOn = cb.detectPhone !== false;
     function status(s, info) { try { if (cb.onStatus) cb.onStatus(s, info || {}); } catch (_) {} }
     function emit(t, m) { try { if (cb.onEvent) cb.onEvent(t, m || {}); } catch (_) {} }
 
@@ -158,12 +364,34 @@
       var next = function () { if (running) timer = setTimeout(loop, CFG.sampleMs); };
       if (document.hidden || !video || video.readyState < 2 || video.currentTime === lastTime) return next();
       lastTime = video.currentTime;
+      frameTick++;
       try {
         var res = landmarker.detectForVideo(video, performance.now());
         var w = video.videoWidth || 640, h = video.videoHeight || 480;
         var reasons = analyzeFrame(res && res.landmarks, w, h);
-        if (cb.onFrame) { try { cb.onFrame(reasons, (res && res.landmarks || []).length); } catch (_) {} }
-        tracker.push(reasons, Date.now()).forEach(function (e) { emit(e.type, { reason: e.reason, ms: e.durationMs, people: (res.landmarks || []).length }); });
+
+        if (detectPhonesOn && objDetector && typeof objDetector.detect === 'function' && (frameTick % CFG.phoneSampleEvery === 1)) {
+          try {
+            var detRes = objDetector.detect(video);
+            lastPhones = extractPhoneDetections(detRes, w, h);
+          } catch (_) {
+            lastPhones = [];
+          }
+        }
+        if (lastPhones.length && reasons.indexOf('sử dụng điện thoại') < 0) {
+          reasons = ['sử dụng điện thoại'].concat(reasons);
+        }
+
+        var peopleLen = (res && res.landmarks || []).length;
+        if (cb.onFrame) { try { cb.onFrame(reasons, peopleLen, { phones: lastPhones }); } catch (_) {} }
+        tracker.push(reasons, Date.now()).forEach(function (e) {
+          emit(e.type, {
+            reason: e.reason,
+            ms: e.durationMs,
+            people: peopleLen,
+            phones: e.reason === 'sử dụng điện thoại' ? lastPhones.slice() : []
+          });
+        });
       } catch (e) {
         status('error', { message: String(e && e.message || e) }); stop('error'); return;
       }
@@ -176,6 +404,8 @@
       if (stream) { stream.getTracks().forEach(function (t) { try { t.stop(); } catch (_) {} }); stream = null; }
       if (video) { try { video.srcObject = null; } catch (_) {} }
       if (landmarker) { try { landmarker.close(); } catch (_) {} landmarker = null; }
+      objDetector = null;
+      lastPhones = [];
       tracker.reset();
       if (was) status('stopped', { why: why || 'user' });
     }
@@ -183,7 +413,7 @@
     function start(videoEl) {
       if (!supported()) return Promise.resolve({ ok: false, reason: 'unsupported' });
       video = videoEl; status('loading');
-      var camP = navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } }, audio: false });
+      var camP = navigator.mediaDevices.getUserMedia({ video: { facingMode: cb.facingMode || 'user', width: { ideal: 640 }, height: { ideal: 480 } }, audio: false });
       return camP.then(function (s) {
         stream = s; video.srcObject = s; video.muted = true; video.setAttribute('playsinline', '');
         s.getVideoTracks().forEach(function (t) { t.addEventListener('ended', function () { if (running) { stop('track_ended'); emit('camera_stop', { why: 'track_ended' }); } }); });
@@ -191,10 +421,13 @@
       }, function (e) {
         status('error', { message: e && e.name }); return Promise.reject({ stage: 'camera', error: e });
       }).then(function () {
-        return createLandmarker().then(function (lm) { return lm; }, function (e) { return Promise.reject({ stage: 'model', error: e }); });
+        if (detectPhonesOn) {
+          createObjectDetector().then(function (od) { if (running || stream) objDetector = od; }).catch(function () {});
+        }
+        return createLandmarker(cb.maxPeople || CFG.maxPeople).then(function (lm) { return lm; }, function (e) { return Promise.reject({ stage: 'model', error: e }); });
       }).then(function (lm) {
         if (!stream) { try { lm.close(); } catch (_) {} return { ok: false, reason: 'stopped' }; } // người dùng tắt trong lúc đang tải model
-        landmarker = lm; running = true; lastTime = -1; status('running'); loop(); return { ok: true };
+        landmarker = lm; running = true; lastTime = -1; frameTick = 0; status('running'); loop(); return { ok: true };
       }).catch(function (x) {
         var stage = x && x.stage || 'camera', name = x && x.error && x.error.name || '';
         stop('error'); status('error', { stage: stage, name: name });
@@ -204,5 +437,20 @@
     return { start: start, stop: stop, isRunning: function () { return running; } };
   }
 
-  return { CFG: CFG, EVENT_TYPES: EVENT_TYPES, REASON_TO_EVENT: REASON_TO_EVENT, analyze: analyze, analyzeFrame: analyzeFrame, createTracker: createTracker, createMonitor: createMonitor, supported: supported, loadLib: loadLib, createLandmarker: createLandmarker };
+  return {
+    CFG: CFG,
+    EVENT_TYPES: EVENT_TYPES,
+    REASON_TO_EVENT: REASON_TO_EVENT,
+    analyze: analyze,
+    analyzeFrame: analyzeFrame,
+    extractPhoneDetections: extractPhoneDetections,
+    createTracker: createTracker,
+    createMonitor: createMonitor,
+    supported: supported,
+    loadLib: loadLib,
+    createLandmarker: createLandmarker,
+    createObjectDetector: createObjectDetector,
+    scanVisualElement: scanVisualElement,
+    captureEvidencePhoto: captureEvidencePhoto
+  };
 });

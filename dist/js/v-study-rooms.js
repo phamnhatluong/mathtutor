@@ -774,6 +774,36 @@
         }
       }, App.icon('send'), 'Mời bạn cùng học');
 
+      var proctorDrawer = h('div', { class: 'sr-proctor-drawer', hidden: true });
+      var proctorBtn = h('button', {
+        type: 'button',
+        class: 'btn sm bad sr-proctor-btn',
+        hidden: !(window.MTProctorOrg && MTProctorOrg.canInspectClassroom()),
+        onclick: function () {
+          if (!window.MTProctorOrg) return;
+          var willOpen = proctorDrawer.hidden;
+          proctorDrawer.hidden = !willOpen;
+          proctorBtn.classList.toggle('pri', willOpen);
+          if (willOpen && !proctorDrawer.firstChild) {
+            proctorDrawer.appendChild(MTProctorOrg.renderClassroomProctorPanel({
+              inStudyRoom: true,
+              compact: true,
+              roomId: roomId,
+              roomTitle: roomDoc.title,
+              videoRoot: videoStage
+            }));
+          }
+        }
+      }, App.icon('shield'), 'Giám sát gian lận cả phòng');
+
+      if (window.MTProctorOrg) {
+        var unsubProctorRole = MTProctorOrg.onChange(function () {
+          proctorBtn.hidden = !MTProctorOrg.canInspectClassroom();
+        });
+        App.onLeave(unsubProctorRole);
+        MTProctorOrg.refresh(false);
+      }
+
       var topbar = h('header', { class: 'sr-topbar' },
         h('div', { class: 'sr-room-heading' },
           h('div', { class: 'row', style: { gap: '6px', flexWrap: 'wrap' } },
@@ -787,6 +817,7 @@
         h('div', { class: 'row', style: { gap: '8px', flexWrap: 'wrap' } },
           h('div', { class: 'sr-pomo-pill' }, App.icon('clock'), pomoText),
           String(roomDoc.hostUid) === String(me.uid) ? pomoBtn : null,
+          proctorBtn,
           shareInviteBtn
         )
       );
@@ -1180,6 +1211,7 @@
       var workspace = h('div', { class: 'sr-workspace' }, stageCol, sideCol);
       shell.appendChild(topbar);
       shell.appendChild(pinnedSlot);
+      shell.appendChild(proctorDrawer);
       shell.appendChild(workspace);
 
       // ---- Gắn callbacks thời gian thực từ phiên WebRTC

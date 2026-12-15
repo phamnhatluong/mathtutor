@@ -278,7 +278,7 @@
     if (CAM.box) { CAM.box.remove(); CAM.box = null; }
   }
   /** Gọi TRONG thao tác bấm nút (Safari/iOS yêu cầu). Trả về Promise<{ok, reason}>. */
-  function camBegin() {
+  function camBegin(examCtx) {
     camStop('restart');
     var video = h('video', { class: 'prcam-v', 'aria-label': 'Hình xem trước camera của bạn — không được ghi lại' });
     var lbl = h('span', { class: 'prcam-l' }, 'Đang mở…');
@@ -286,8 +286,20 @@
     var box = h('div', { class: 'prcam', role: 'status' }, video, h('div', { class: 'prcam-bar' }, h('span', { class: 'prcam-dot', 'aria-hidden': 'true' }), lbl, off));
     document.body.appendChild(box); CAM.box = box;
     CAM.mon = window.MTPose.createMonitor({
-      onEvent: function (t, m) { ev(t, m); },
-      onStatus: function (st) { box.setAttribute('data-s', st); lbl.textContent = st === 'running' ? 'Camera' : st === 'loading' ? 'Đang mở' : st === 'error' ? 'Lỗi' : 'Tắt'; if (st === 'running') lbl.appendChild(h('span', { class: 'prcam-x' }, ' bật · không ghi hình')); box.title = 'Camera chạy trên máy bạn, không ghi hình và không gửi ảnh đi.'; }
+      onEvent: function (t, m) {
+        ev(t, m);
+        // Thấy điện thoại trong lúc thi nghiêm túc -> tự động chụp bằng chứng & báo cáo thẳng về Nhà trường + Giáo viên
+        if (t === 'pose_phone' && window.MTProctorOrg && MTProctorOrg.state && MTProctorOrg.state.schools && MTProctorOrg.state.schools.length) {
+          MTProctorOrg.reportViolation({
+            sourceEl: video,
+            phones: (m && m.phones) || [],
+            reasons: ['sử dụng điện thoại'],
+            violationLabel: 'Phát hiện điện thoại trong bài thi nghiêm túc',
+            examTitle: (examCtx && examCtx.exam && examCtx.exam.name) || 'Bài thi có giám sát'
+          }).catch(function () {});
+        }
+      },
+      onStatus: function (st) { box.setAttribute('data-s', st); lbl.textContent = st === 'running' ? 'Camera' : st === 'loading' ? 'Đang mở' : st === 'error' ? 'Lỗi' : 'Tắt'; if (st === 'running') lbl.appendChild(h('span', { class: 'prcam-x' }, ' bật · AI chống điện thoại')); box.title = 'Camera giám sát tư thế & phát hiện điện thoại trực tiếp.'; }
     });
     return CAM.mon.start(video);
   }
@@ -326,7 +338,7 @@
       h('a', { class: 'small', href: '#/exam/' + d.attempt.examId }, 'Chưa sẵn sàng? Quay lại trang đề thi.'));
     go.addEventListener('click', function () {
       var fsP = reqFs(); // phải gọi ngay trong thao tác bấm để trình duyệt cho phép
-      var camP = camChk && camChk.checked ? camBegin() : null; // cũng phải gọi ngay trong thao tác bấm
+      var camP = camChk && camChk.checked ? camBegin(d) : null; // cũng phải gọi ngay trong thao tác bấm
       App.btnBusy(go, function () { return App.post('/api/proctor/start', { attemptId: attemptId, consent: true }); }).then(function (r) {
         if (!reloaded && d.attempt && d.attempt.deadline) d.attempt.deadline += Math.max(0, Date.now() - gateAt);
         P.s = r.sessionId; P.q = []; attach(attemptId); if (reloaded) ev('reload', {}, true);
@@ -350,7 +362,7 @@
     }).catch(function () { return null; });
   };
   var TYPE_VN = { session_start: 'Bắt đầu phiên', session_end: 'Kết thúc phiên', consent: 'Đồng ý quy chế', fullscreen_enter: 'Vào toàn màn hình', fullscreen_exit: 'Thoát toàn màn hình', tab_hidden: 'Ẩn trang/chuyển tab', tab_visible: 'Quay lại trang', reload: 'Tải lại trang', offline: 'Mất kết nối', online: 'Có lại kết nối', pause: 'Tạm dừng (rời trang)', resume: 'Tiếp tục', autosave_failed: 'Lưu tự động lỗi', copy_attempt: 'Thao tác sao chép',
-    camera_start: 'Bật camera (đã đồng ý)', camera_stop: 'Tắt camera', camera_denied: 'Không được cấp quyền camera', camera_error: 'Camera/bộ nhận diện lỗi', pose_glance: 'Camera: liếc sang bên kéo dài', pose_bow: 'Camera: cúi thấp kéo dài', pose_turn_back: 'Camera: không thấy mặt (quay ra sau)' };
+    camera_start: 'Bật camera (đã đồng ý)', camera_stop: 'Tắt camera', camera_denied: 'Không được cấp quyền camera', camera_error: 'Camera/bộ nhận diện lỗi', pose_glance: 'Camera: liếc sang bên kéo dài', pose_bow: 'Camera: cúi thấp kéo dài', pose_turn_back: 'Camera: không thấy mặt (quay ra sau)', pose_phone: 'Camera: PHÁT HIỆN ĐIỆN THOẠI (đã báo về trường)' };
 
   // ================= Casio: nhãn xác minh + chuỗi menu (chỉ phần đã đối chiếu tài liệu) =================
   // Chỉ gồm NHÃN TRÊN MÀN HÌNH đọc được trong tài liệu chính thức fx-580VN X (xem REFERENCE-AUDIT.md). KHÔNG phải chuỗi phím vật lý.

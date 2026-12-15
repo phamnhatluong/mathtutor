@@ -597,6 +597,46 @@ service cloud.firestore {
       allow delete: if isAdmin() || (signedIn() && resource.data.authorUid == request.auth.uid);
     }
 
+    // ----- Hệ thống Giám sát Gian lận 3 cấp: Admin -> Nhà trường -> Giáo viên (không lưu mật khẩu trần; chỉ giữ smtpCipher đã mã hóa AES-256-GCM ở máy chủ) -----
+    function isSchoolAccountOf(schoolId) {
+      return signedIn()
+        && request.auth.token.email != null
+        && exists(/databases/$(database)/documents/proctorSchools/$(schoolId))
+        && (
+          get(/databases/$(database)/documents/proctorSchools/$(schoolId)).data.schoolAccountEmail == request.auth.token.email.lower()
+          || get(/databases/$(database)/documents/proctorSchools/$(schoolId)).data.schoolGmail == request.auth.token.email.lower()
+        );
+    }
+    function isTeacherOf(schoolId) {
+      return signedIn()
+        && request.auth.token.email != null
+        && exists(/databases/$(database)/documents/proctorSchools/$(schoolId))
+        && ('teacherEmails' in get(/databases/$(database)/documents/proctorSchools/$(schoolId)).data)
+        && request.auth.token.email.lower() in get(/databases/$(database)/documents/proctorSchools/$(schoolId)).data.teacherEmails;
+    }
+    match /proctorSchools/{schoolId} {
+      allow read: if signedIn();
+      allow create, delete: if isAdmin();
+      allow update: if isAdmin() || (
+        signedIn()
+        && request.auth.token.email != null
+        && (resource.data.schoolAccountEmail == request.auth.token.email.lower() || resource.data.schoolGmail == request.auth.token.email.lower())
+        && request.resource.data.schoolAccountEmail == resource.data.schoolAccountEmail
+        && !('schoolGmailPass' in request.resource.data)
+      );
+    }
+    match /proctorIncidents/{incidentId} {
+      allow create: if signedIn()
+        && request.resource.data.schoolId is string
+        && request.resource.data.violationLabel is string
+        && request.resource.data.violationLabel.size() <= 180;
+      allow read: if isAdmin()
+        || (signedIn() && isSchoolAccountOf(resource.data.schoolId))
+        || (signedIn() && isTeacherOf(resource.data.schoolId))
+        || (signedIn() && request.auth.token.email != null && resource.data.teacherEmail == request.auth.token.email.lower());
+      allow delete: if isAdmin() || (signedIn() && isSchoolAccountOf(resource.data.schoolId));
+    }
+
     match /{document=**} { allow read, write: if false; }
   }
 }

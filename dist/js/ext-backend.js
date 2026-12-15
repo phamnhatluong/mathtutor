@@ -276,7 +276,7 @@
   // ================= GIÁM SÁT PHIÊN THI =================
   var EVENT_TYPES = { session_start: 'info', session_end: 'info', consent: 'info', fullscreen_enter: 'info', fullscreen_exit: 'warning', tab_hidden: 'warning', tab_visible: 'info', reload: 'warning', offline: 'notice', online: 'info', pause: 'info', resume: 'info', autosave_failed: 'notice', copy_attempt: 'notice',
     // Camera tư thế (tùy chọn, chạy trên máy học sinh — tích hợp từ alert2.0). Đều ở mức 'notice': KHÔNG tính vào số cảnh báo của quy chế.
-    camera_start: 'info', camera_stop: 'info', camera_denied: 'notice', camera_error: 'notice', pose_glance: 'notice', pose_bow: 'notice', pose_turn_back: 'notice' };
+    camera_start: 'info', camera_stop: 'info', camera_denied: 'notice', camera_error: 'notice', pose_glance: 'notice', pose_bow: 'notice', pose_turn_back: 'notice', pose_phone: 'notice' };
   var POLICY = { requireFullscreen: true, onFullscreenExit: 'warn', maxWarnings: 3, camera: { optional: true, recordsVideo: false, uploadsFrames: false, note: 'Camera tư thế chạy trên máy học sinh, tùy chọn; không ghi hình, không gửi ảnh; chỉ ghi tên sự kiện và thời điểm.' }, note: 'Các sự kiện chỉ để giáo viên/quản trị xem xét; không có kết luận gian lận tự động.' };
 
   // ================= ĐỀ CHIA SẺ =================

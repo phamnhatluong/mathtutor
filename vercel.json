@@ -19,6 +19,14 @@
       "destination": "/api/cloud-delete"
     },
     {
+      "source": "/proctor-alert",
+      "destination": "/api/proctor-alert"
+    },
+    {
+      "source": "/proctor-alert/",
+      "destination": "/api/proctor-alert"
+    },
+    {
       "source": "/music",
       "destination": "/api/music"
     },
@@ -61,6 +69,9 @@
     },
     "api/cloud-delete.js": {
       "maxDuration": 15
+    },
+    "api/proctor-alert.js": {
+      "maxDuration": 25
     },
     "api/music.js": {
       "maxDuration": 25

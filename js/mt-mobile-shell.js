@@ -92,6 +92,13 @@
       if (/^https?:\/\//i.test(aiProxy)) return aiProxy.replace(/\/ai\/?$/, '/music');
       return '/music';
     }
+    if (kind === 'proctor') {
+      var proctorProxy = String(cfg.proctorProxyUrl || '').trim();
+      if (proctorProxy) return proctorProxy.replace(/\/+$/, '');
+      if (apiBase) return apiBase + '/proctor-alert';
+      if (/^https?:\/\//i.test(aiProxy)) return aiProxy.replace(/\/ai\/?$/, '/proctor-alert');
+      return '/proctor-alert';
+    }
     return apiBase || '';
   }
 

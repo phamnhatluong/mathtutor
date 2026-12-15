@@ -177,6 +177,28 @@
       }
       root.appendChild(dashEl);
 
+      // ---- 2b. Điểm nhấn: Giám sát Phòng thi & Phát hiện Gian lận AI (Báo trực tiếp Nhà trường & Giáo viên)
+      var proctorSpotlight = h('section', { class: 'card po-home-spotlight', 'aria-label': 'Giám sát phòng thi và phát hiện gian lận AI' },
+        h('div', { class: 'po-home-main' },
+          h('div', { class: 'po-home-ic', 'aria-hidden': 'true' }, App.icon('shield')),
+          h('div', { class: 'col', style: { gap: '4px', minWidth: 0 } },
+            h('div', { class: 'row', style: { gap: '6px', flexWrap: 'wrap' } },
+              h('span', { class: 'tag bad' }, 'Chống gian lận điện thoại'),
+              h('span', { class: 'tag acc' }, 'Admin · Nhà trường · Giáo viên')
+            ),
+            h('h2', { style: { margin: '2px 0 0' } }, 'Phát hiện Gian lận Thi cử & Giám sát Cả Phòng học'),
+            h('p', { class: 'small muted', style: { margin: 0 } },
+              'Thấy điện thoại trong khung hình = lập biên bản tức thì kèm ảnh bằng chứng đóng khung, gửi trực tiếp về cả Giáo viên coi thi lẫn Gmail Nhà trường.')
+          )
+        ),
+        h('div', { class: 'po-home-acts' },
+          h('a', { class: 'btn pri', href: '#/cheat' }, App.icon('shield'), 'Mở Giám sát AI'),
+          h('a', { class: 'btn', href: '#/cheat?tab=classroom' }, App.icon('video'), 'Giám sát phòng học'),
+          h('a', { class: 'btn', href: '#/cheat?tab=org' }, App.icon('mail'), 'Nhà trường & GV')
+        )
+      );
+      root.appendChild(proctorSpotlight);
+
       // ---- 3. Công cụ trên bàn học (gọn, không phô trương)
       root.appendChild(h('h2', { style: { margin: '22px 0 10px' } }, 'Công cụ trên bàn học'));
       var t = h('div', { class: 'tiles' });

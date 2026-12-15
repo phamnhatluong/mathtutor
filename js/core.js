@@ -480,12 +480,13 @@
       ]
     },
     {
-      title: 'Trợ giúp',
+      title: 'Trợ giúp & Giám sát',
       items: [
         ['#/practice', 'Luyện tập', 'flask'],
         ['#/tutor', 'Gia sư AI', 'bulb'],
         ['#/formulas', 'Kho công thức', 'list'],
-        ['#/casio', 'Casio', 'calc']
+        ['#/casio', 'Casio', 'calc'],
+        ['#/cheat', 'Phát hiện gian lận', 'shield']
       ]
     },
     {
@@ -509,8 +510,7 @@
     ['#/stats', 'Thống kê', 'chart'],
     ['#/shared', 'Thư viện đề', 'file'],
     ['#/casio-sim', 'Mô phỏng Casio', 'calc'],
-    ['#/u/me', 'Trang cá nhân', 'user'],
-    ['#/cheat', 'Phát hiện gian lận', 'shield']
+    ['#/u/me', 'Trang cá nhân', 'user']
   ];
   var BN_MAIN = NAV_GROUPS[0].items;
   App._hdrHooks = [];
@@ -540,7 +540,13 @@
       if (gi > 0) nav.appendChild(h('div', { class: 'sect' }, grp.title));
       grp.items.forEach(function (n) {
         var on = isOn(n[0], p);
-        nav.appendChild(h('a', { href: n[0], class: on ? 'on' : '', 'aria-current': on ? 'page' : null, 'data-tip': n[1] }, App.icon(n[2]), h('span', { class: 'lbl' }, n[1])));
+        var isProctor = n[0] === '#/cheat';
+        nav.appendChild(h('a', {
+          href: n[0],
+          class: (on ? 'on' : '') + (isProctor ? ' is-proctor-nav' : ''),
+          'aria-current': on ? 'page' : null,
+          'data-tip': n[1]
+        }, App.icon(n[2]), h('span', { class: 'lbl' }, n[1]), isProctor ? h('span', { class: 'po-nav-pill' }, 'AI') : null));
       });
     });
     var moreHasActive = NAV_MORE.some(function (n) { return isOn(n[0], p); });
@@ -648,14 +654,16 @@
     var m = h('div', { class: 'more' });
     function makeLink(href, iconName, label) {
       var active = isOn(href, curP);
+      var isProctor = href === '#/cheat';
       return h('a', {
         href: href,
-        class: 'more-row' + (active ? ' is-cur' : ''),
+        class: 'more-row' + (active ? ' is-cur' : '') + (isProctor ? ' is-proctor-row' : ''),
         'aria-current': active ? 'page' : null,
         onclick: function () { App.closeSheet(true); }
       },
         h('span', { class: 'more-ic' }, App.icon(iconName)),
         h('span', { class: 'more-lbl' }, label),
+        isProctor ? h('span', { class: 'tag bad', style: { fontSize: '.68rem', padding: '2px 7px' } }, 'AI Báo trường') : null,
         h('span', { class: 'more-chv', 'aria-hidden': 'true' }, App.icon('right'))
       );
     }
@@ -676,7 +684,7 @@
       arr.forEach(function (n) { grp.appendChild(makeLink(n[0], n[2], n[1])); });
       m.appendChild(grp);
     }
-    addSec('Trợ giúp Toán', NAV_GROUPS[1].items);
+    addSec('Trợ giúp & Giám sát AI', NAV_GROUPS[1].items);
     addSec('Cộng đồng & Thưởng', NAV_GROUPS[2].items);
     addSec('Mở rộng', NAV_MORE);
 

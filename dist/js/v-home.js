@@ -95,6 +95,18 @@
       );
       root.appendChild(hello);
 
+      // ---- 1b. Chỉ số học tập nhanh (Lucian #426 Odometer Stats)
+      if (d && window.LucianUI && LucianUI.statsCard) {
+        var avgStat = (d.avgScore10 === null || d.avgScore10 === undefined)
+          ? '0'
+          : String(d.avgScore10).replace('.', ',') + '★';
+        root.appendChild(LucianUI.statsCard([
+          { value: String(d.attempts || 0), label: 'Lượt đề thi' },
+          { value: String(d.questionsPracticed || 0) + '+', label: 'Câu đã luyện' },
+          { value: avgStat, label: 'Điểm TB /10' }
+        ]));
+      }
+
       // ---- 2. Tiến độ & Bài đang dở (gọn 2 thẻ, không nhồi 4 KPI)
       var dashEl = h('div', { class: 'dash' });
       var hasActivity = !!(d && (d.attempts > 0 || d.questionsPracticed > 0 || d.lessonsStarted > 0));
@@ -165,6 +177,28 @@
       }
       root.appendChild(dashEl);
 
+      // ---- 2b. Điểm nhấn: Giám sát Phòng thi & Phát hiện Gian lận AI (Báo trực tiếp Nhà trường & Giáo viên)
+      var proctorSpotlight = h('section', { class: 'card po-home-spotlight', 'aria-label': 'Giám sát phòng thi và phát hiện gian lận AI' },
+        h('div', { class: 'po-home-main' },
+          h('div', { class: 'po-home-ic', 'aria-hidden': 'true' }, App.icon('shield')),
+          h('div', { class: 'col', style: { gap: '4px', minWidth: 0 } },
+            h('div', { class: 'row', style: { gap: '6px', flexWrap: 'wrap' } },
+              h('span', { class: 'tag bad' }, 'Chống gian lận điện thoại'),
+              h('span', { class: 'tag acc' }, 'Admin · Nhà trường · Giáo viên')
+            ),
+            h('h2', { style: { margin: '2px 0 0' } }, 'Phát hiện Gian lận Thi cử & Giám sát Cả Phòng học'),
+            h('p', { class: 'small muted', style: { margin: 0 } },
+              'Thấy điện thoại trong khung hình = lập biên bản tức thì kèm ảnh bằng chứng đóng khung, gửi trực tiếp về cả Giáo viên coi thi lẫn Gmail Nhà trường.')
+          )
+        ),
+        h('div', { class: 'po-home-acts' },
+          h('a', { class: 'btn pri', href: '#/cheat' }, App.icon('shield'), 'Mở Giám sát AI'),
+          h('a', { class: 'btn', href: '#/cheat?tab=classroom' }, App.icon('video'), 'Giám sát phòng học'),
+          h('a', { class: 'btn', href: '#/cheat?tab=org' }, App.icon('mail'), 'Nhà trường & GV')
+        )
+      );
+      root.appendChild(proctorSpotlight);
+
       // ---- 3. Công cụ trên bàn học (gọn, không phô trương)
       root.appendChild(h('h2', { style: { margin: '22px 0 10px' } }, 'Công cụ trên bàn học'));
       var t = h('div', { class: 'tiles' });
@@ -172,6 +206,7 @@
       t.appendChild(deskTile('list', 'Kho 55 công thức', 'Tra cứu nhanh công thức kèm điều kiện áp dụng.', '#/formulas'));
       t.appendChild(deskTile('bulb', 'Gia sư AI từng bước', 'Hỏi chỗ chưa hiểu, kiểm tra bước giải hoặc chấm ảnh tự luận.', '#/tutor'));
       t.appendChild(deskTile('target', 'Phòng khắc phục & Thư viện', 'Ôn lại dạng hay sai hoặc mở không gian 3D sau giờ học.', '#/remedial'));
+      if (window.LucianUI && LucianUI.enhanceSpotlightGrid) LucianUI.enhanceSpotlightGrid(t);
       root.appendChild(t);
 
       // Stagger entrance & Three.js 3D hero / subtle tilt

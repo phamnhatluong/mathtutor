@@ -53,7 +53,7 @@
     box.appendChild(out); draw(); return box;
   }
   var h = App.h;
-  var TABS = [['overview', 'Tổng quan'], ['bank', 'Ngân hàng câu hỏi'], ['reports', 'Báo lỗi'], ['lessons', 'Bài học'], ['templates', 'Mẫu đề'], ['users', 'Người dùng'], ['ai', 'AI & giới hạn'], ['errors', 'Nhật ký lỗi']];
+  var TABS = [['overview', 'Tổng quan'], ['schools', 'Nhà trường & Giám sát'], ['bank', 'Ngân hàng câu hỏi'], ['reports', 'Báo lỗi'], ['lessons', 'Bài học'], ['templates', 'Mẫu đề'], ['users', 'Người dùng'], ['ai', 'AI & giới hạn'], ['errors', 'Nhật ký lỗi']];
 
   App.route('/admin', function (p, q) { return renderAdmin(q.tab || 'overview'); }, { auth: true, admin: true });
   App.route('/admin/:tab', function (p) { return renderAdmin(p.tab); }, { auth: true, admin: true });
@@ -63,7 +63,7 @@
     var EXT = App.extAdmin || [];
     var tabs = h('div', { class: 'tabs', role: 'tablist' }); TABS.concat(EXT.map(function (x) { return [x[0], x[1]]; })).forEach(function (t) { tabs.appendChild(h('button', { role: 'tab', 'aria-selected': String(t[0] === tab), onclick: function () { App.go('#/admin/' + t[0]); } }, t[1])); });
     root.appendChild(tabs); var body = h('div'); root.appendChild(body);
-    var map = { overview: ovw, bank: bankTab, reports: reportsTab, lessons: lessonsTab, templates: tplTab, users: usersTab, ai: aiTab, errors: errTab }; EXT.forEach(function (x) { map[x[0]] = x[2]; });
+    var map = { overview: ovw, schools: schoolsTab, bank: bankTab, reports: reportsTab, lessons: lessonsTab, templates: tplTab, users: usersTab, ai: aiTab, errors: errTab }; EXT.forEach(function (x) { map[x[0]] = x[2]; });
     var fn = map[tab] || ovw;
     body.appendChild(App.loading(2));
     fn().then(function (n) { App.clear(body).appendChild(n); }).catch(function (e) { App.clear(body).appendChild(App.errorBox(e)); });
@@ -218,6 +218,12 @@
       root.appendChild(aiPanel());
       return root;
     });
+  }
+  function schoolsTab() {
+    if (window.MTProctorOrg && typeof MTProctorOrg.renderOrgPanel === 'function') {
+      return Promise.resolve(MTProctorOrg.renderOrgPanel());
+    }
+    return Promise.resolve(h('div', { class: 'alert warn' }, 'Chưa nạp được mô-đun quản lý Nhà trường & Giám sát.'));
   }
   function errTab() { return App.get('/api/admin/errors').then(function (r) { var root = h('div'); if (!r.errors.length) root.appendChild(h('p', { class: 'muted' }, 'Không có lỗi.')); r.errors.forEach(function (e) { root.appendChild(h('details', { class: 'card', style: { marginBottom: '6px' } }, h('summary', null, App.dt(e.at) + ' · ' + e.where_), h('pre', { style: { whiteSpace: 'pre-wrap', fontSize: '.8rem' } }, e.message))); }); return root; }); }
 })();

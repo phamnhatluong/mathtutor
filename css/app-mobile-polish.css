@@ -923,7 +923,240 @@ a.card:active,
   }
 }
 
-/* 11. Accessibility: Reduced Motion */
+/* 11. Anti-Cheat Spotlight, 3-Tier School/Teacher Proctor UI & Cross-Device Responsive Grids */
+.sb nav a.is-proctor-nav {
+  border: 1px solid color-mix(in srgb, var(--bad) 26%, var(--line));
+  background: color-mix(in srgb, var(--bad) 6%, transparent);
+}
+.sb nav a.is-proctor-nav.on {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
+  background: var(--accent-soft);
+}
+.po-nav-pill {
+  margin-left: auto;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: .66rem;
+  font-weight: 800;
+  letter-spacing: .04em;
+  background: color-mix(in srgb, var(--bad) 16%, var(--surface));
+  color: var(--bad);
+}
+body.sbc .sb .po-nav-pill {
+  display: none;
+}
+.sheet .more-row.is-proctor-row .more-ic {
+  background: color-mix(in srgb, var(--bad) 14%, var(--surface));
+  color: var(--bad);
+}
+.po-exam-cta {
+  border-color: color-mix(in srgb, var(--bad) 34%, var(--line-strong));
+}
+.po-home-spotlight {
+  margin-top: 14px;
+  padding: 16px 18px;
+  border-radius: 18px;
+  border: 1px solid color-mix(in srgb, var(--bad) 28%, var(--line-strong));
+  background: linear-gradient(180deg, color-mix(in srgb, var(--bad) 5%, var(--surface)) 0%, var(--surface) 100%);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.po-home-main {
+  display: flex;
+  align-items: flex-start;
+  gap: 13px;
+  flex: 1 1 340px;
+  min-width: 0;
+}
+.po-home-ic,
+.po-badge-ic {
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--bad) 14%, var(--surface2));
+  color: var(--bad);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+.po-badge-ic:not(.is-alert) {
+  background: color-mix(in srgb, var(--accent) 14%, var(--surface2));
+  color: var(--accent);
+}
+.po-home-ic .ico,
+.po-badge-ic .ico {
+  width: 21px;
+  height: 21px;
+}
+.po-home-acts {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.po-role-banner {
+  border-color: color-mix(in srgb, var(--accent) 30%, var(--line));
+}
+.po-role-pill {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.po-school-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+  gap: 10px;
+}
+.po-item-card {
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--surface2);
+  border: 1px solid var(--line);
+  min-width: 0;
+}
+.po-incident-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.po-inc-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 15px;
+  background: var(--surface2);
+  border: 1px solid var(--line);
+}
+.po-inc-card.is-phone,
+.po-kpi-danger {
+  border-color: color-mix(in srgb, var(--bad) 46%, var(--line));
+  background: color-mix(in srgb, var(--bad) 6%, var(--surface));
+}
+.po-row-danger td {
+  background: color-mix(in srgb, var(--bad) 6%, transparent);
+}
+.po-inc-thumb {
+  width: 124px;
+  flex-shrink: 0;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid var(--line-strong);
+  background: #0f172a;
+}
+.po-inc-thumb img {
+  width: 100%;
+  height: 92px;
+  object-fit: cover;
+  display: block;
+  cursor: zoom-in;
+}
+.po-ok-txt {
+  color: var(--ok);
+  font-weight: 600;
+}
+.po-cctv-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
+  gap: 10px;
+}
+.po-seat-card {
+  padding: 11px 13px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--surface2);
+}
+.po-seat-card.is-phone {
+  border-color: var(--bad);
+  background: color-mix(in srgb, var(--bad) 8%, var(--surface));
+}
+.po-seat-card.is-warn {
+  border-color: var(--warn);
+}
+.sr-proctor-drawer {
+  margin-bottom: 12px;
+}
+.cd-vw {
+  width: 100%;
+  max-width: 720px;
+  border-radius: 16px;
+  overflow: hidden;
+}
+.cd-v {
+  width: 100%;
+  max-height: 58vh;
+  object-fit: cover;
+  display: block;
+}
+
+/* Cross-device responsive refinements for Tablets (640px-899px) and Phones (<=639px) */
+@media (min-width: 640px) and (max-width: 1023px) {
+  .grid.g4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .res-sum {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 639px) {
+  .grid.g4,
+  .res-sum {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .po-home-spotlight {
+    padding: 14px;
+    gap: 12px;
+  }
+  .po-home-acts {
+    width: 100%;
+  }
+  .po-home-acts > .btn {
+    flex: 1 1 135px;
+    justify-content: center;
+    min-height: 44px;
+  }
+  .po-mode-tabs {
+    display: flex;
+    flex-wrap: nowrap !important;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    padding-bottom: 4px;
+  }
+  .po-mode-tabs::-webkit-scrollbar {
+    display: none;
+  }
+  .po-mode-tabs > .btn {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+  .po-inc-card {
+    flex-direction: column;
+  }
+  .po-inc-thumb {
+    width: 100%;
+  }
+  .po-inc-thumb img {
+    height: 168px;
+  }
+  .sr-topbar {
+    flex-direction: column;
+    align-items: stretch !important;
+    gap: 10px;
+  }
+}
+@media (max-width: 375px) {
+  .grid.g4,
+  .res-sum {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* 12. Accessibility: Reduced Motion */
 @media (prefers-reduced-motion: reduce) {
   .btn:active,
   a.tile:active,

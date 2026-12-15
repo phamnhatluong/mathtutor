@@ -3,6 +3,7 @@
 /.env.local
 /.env.*.local
 /lib/server-secrets.local.mjs
+/.data
 /ZingMp3.json
 /dist
 node_modules

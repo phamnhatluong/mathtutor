@@ -86,25 +86,45 @@
     return waitEvent(video, 'loadedmetadata', CFG.seekTimeoutMs, signal).then(function () {
       var dur = video.duration;
       if (!isFinite(dur) || dur <= 0) throw new Error('Không xác định được thời lượng video (video ghi trực tiếp thường thiếu thông tin này). Hãy dùng tệp MP4/WebM hoàn chỉnh.');
-      return P.createLandmarker(CFG.maxPeople).then(function (lm) {
-        landmarker = lm; var sc = createScanner(), step = 1 / CFG.fps, total = Math.max(1, Math.floor(dur / step)), k = 0, started = Date.now();
+      return Promise.all([
+        P.createLandmarker(CFG.maxPeople),
+        P.createObjectDetector ? P.createObjectDetector().catch(function () { return null; }) : Promise.resolve(null)
+      ]).then(function (models) {
+        landmarker = models[0];
+        var objDet = models[1];
+        var sc = createScanner(), step = 1 / CFG.fps, total = Math.max(1, Math.floor(dur / step)), k = 0, started = Date.now();
         function seek(t) {
           if (Math.abs(video.currentTime - t) < 0.001 && video.readyState >= 2) return Promise.resolve();
           var w = waitEvent(video, 'seeked', CFG.seekTimeoutMs, signal); video.currentTime = t; return w;
         }
-        function snap(ev, t) {
-          var w = video.videoWidth || 640, h = video.videoHeight || 480, tw = Math.min(CFG.thumbWidth, w); canvas.width = tw; canvas.height = Math.round(tw * h / w);
-          canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height); try { ev.thumb = canvas.toDataURL('image/jpeg', 0.6); } catch (_) {}
+        function snap(ev, phones) {
+          var w = video.videoWidth || 640, h = video.videoHeight || 480, tw = Math.min(CFG.thumbWidth, w), scale = tw / Math.max(1, w);
+          canvas.width = tw; canvas.height = Math.round(tw * h / w);
+          var ctx = canvas.getContext('2d');
+          ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+          (phones || []).forEach(function (ph) {
+            if (!ph || !ph.box) return;
+            ctx.strokeStyle = '#DC2626'; ctx.lineWidth = 2.5;
+            ctx.strokeRect(Math.round(ph.box.x * scale), Math.round(ph.box.y * scale), Math.round(ph.box.width * scale), Math.round(ph.box.height * scale));
+          });
+          try { ev.thumb = canvas.toDataURL('image/jpeg', 0.65); } catch (_) {}
         }
         function next() {
           if (signal && signal.aborted) throw Object.assign(new Error('Đã dừng'), { aborted: true });
           if (k > total) return sc.report(dur, CFG.fps);
           var t = Math.min(k * step, Math.max(0, dur - 0.05));
           return seek(t).then(function () {
-            var w = video.videoWidth || 640, h = video.videoHeight || 480, res;
+            var w = video.videoWidth || 640, h = video.videoHeight || 480, res, phones = [];
             try { res = landmarker.detectForVideo(video, Math.round(k * 1000 / CFG.fps)); } catch (e) { res = { landmarks: [] }; }
+            if (objDet && typeof objDet.detect === 'function' && (k % 2 === 0)) {
+              try { phones = P.extractPhoneDetections(objDet.detect(video), w, h); } catch (_) { phones = []; }
+            }
             var people = (res && res.landmarks || []).map(function (lm) { return P.analyze(lm, w, h).reasons; });
-            sc.frame(t, k, people).forEach(function (ev) { if (ev.wantSnapshot) snap(ev, t); });
+            if (phones.length) {
+              if (people.length) people[0] = ['sử dụng điện thoại'].concat(people[0]);
+              else people.push(['sử dụng điện thoại']);
+            }
+            sc.frame(t, k, people).forEach(function (ev) { if (ev.wantSnapshot) snap(ev, phones); });
             k++; if (opts.onProgress && (k % 3 === 0 || k > total)) { var el = (Date.now() - started) / 1000; opts.onProgress(Math.min(1, k / (total + 1)), { analyzed: k, total: total + 1, etaSec: k > 5 ? el / k * (total + 1 - k) : null }); }
             return next();
           });
