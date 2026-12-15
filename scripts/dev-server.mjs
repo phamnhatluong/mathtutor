@@ -10,7 +10,6 @@ import { loadServerEnv } from '../lib/server-secrets.mjs';
 import { handleMusicRequest } from '../lib/music-core.mjs';
 import { handleAi } from '../lib/ai-core.mjs';
 import { handleAppDownloadRequest } from '../lib/mobile-download-core.mjs';
-import { handleProctorAlertRequest } from '../lib/proctor-alert-core.mjs';
 import { redisFromEnv } from '../lib/redis-kv.mjs';
 
 const ROOT_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -41,7 +40,7 @@ const MIME_TYPES = {
   '.webmanifest': 'application/manifest+json; charset=utf-8',
 };
 
-const BLOCKED_PREFIXES = ['/lib/', '/.git/', '/.env', '/.data/', '/node_modules/', '/services/', '/tests/'];
+const BLOCKED_PREFIXES = ['/lib/', '/.git/', '/.env', '/node_modules/', '/services/', '/tests/'];
 
 function toWebHeaders(rawHeaders) {
   const headers = new Headers();
@@ -91,7 +90,6 @@ export function createDevServer({ rootDir = ROOT_DIR } = {}) {
         '/downloads/mathtutor-android.apk': 'action=apk',
         '/downloads/MathTutor-iOS.mobileconfig': 'action=ios-profile&mode=webclip',
         '/downloads/MathTutor-iOS-DNS.mobileconfig': 'action=ios-profile&mode=dns-webclip',
-        '/downloads/MathTutor-DNS-Only.mobileconfig': 'action=ios-profile&mode=dns-only',
         '/downloads/manifest.plist': 'action=ios-manifest',
       };
       if (pathname === '/app-download' || pathname === '/app-download/' || pathname === '/api/app-download' || Object.prototype.hasOwnProperty.call(appDownloadShortcuts, pathname)) {
@@ -128,19 +126,6 @@ export function createDevServer({ rootDir = ROOT_DIR } = {}) {
       if (pathname === '/cloud-delete' || pathname === '/api/cloud-delete') {
         const { default: cloudDeleteHandler } = await import('../api/cloud-delete.js');
         await cloudDeleteHandler(req, res);
-        return;
-      }
-
-      if (pathname === '/proctor-alert' || pathname === '/proctor-alert/' || pathname === '/api/proctor-alert') {
-        const env = await loadServerEnv(process.env, { rootDir });
-        const proctorEnv = { ...env, MT_KV: redisFromEnv(env) || undefined };
-        const webReq = new Request(fullUrl.toString(), {
-          method: req.method,
-          headers: toWebHeaders(req.headers),
-          body: await readReqBody(req),
-        });
-        const r = await handleProctorAlertRequest(webReq, proctorEnv, { rootDir });
-        await sendWebResponse(res, r);
         return;
       }
 

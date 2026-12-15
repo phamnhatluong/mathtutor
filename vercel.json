@@ -19,14 +19,6 @@
       "destination": "/api/cloud-delete"
     },
     {
-      "source": "/proctor-alert",
-      "destination": "/api/proctor-alert"
-    },
-    {
-      "source": "/proctor-alert/",
-      "destination": "/api/proctor-alert"
-    },
-    {
       "source": "/music",
       "destination": "/api/music"
     },
@@ -55,10 +47,6 @@
       "destination": "/api/app-download?action=ios-profile&mode=dns-webclip"
     },
     {
-      "source": "/downloads/MathTutor-DNS-Only.mobileconfig",
-      "destination": "/api/app-download?action=ios-profile&mode=dns-only"
-    },
-    {
       "source": "/downloads/manifest.plist",
       "destination": "/api/app-download?action=ios-manifest"
     }
@@ -69,9 +57,6 @@
     },
     "api/cloud-delete.js": {
       "maxDuration": 15
-    },
-    "api/proctor-alert.js": {
-      "maxDuration": 25
     },
     "api/music.js": {
       "maxDuration": 25
@@ -91,20 +76,11 @@
       ]
     },
     {
-      "source": "/(config\\.js|cloud-config\\.js|index\\.html|404\\.html|sw\\.js)",
+      "source": "/(config\\.js|cloud-config\\.js|index\\.html)",
       "headers": [
         {
           "key": "Cache-Control",
-          "value": "no-cache, must-revalidate"
-        }
-      ]
-    },
-    {
-      "source": "/(js|css)/(.*)",
-      "headers": [
-        {
-          "key": "Cache-Control",
-          "value": "public, max-age=0, must-revalidate"
+          "value": "no-cache"
         }
       ]
     },

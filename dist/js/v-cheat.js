@@ -394,12 +394,12 @@
   App.route('/cheat', function (params, query) {
     var root = h('div', { class: 'po-page' }), body = h('div'), tabs = h('div', { class: 'row po-mode-tabs', style: { gap: '8px', flexWrap: 'wrap' } }), cur = 0;
 
-    var rolePill = h('span', { class: 'tag acc' },
-      (window.MTProctorOrg && MTProctorOrg.roleBadgeLabel) ? MTProctorOrg.roleBadgeLabel() : 'Giám sát Thi cử AI'
+    var rolePill = h('span', { class: 'tag acc po-role-pill' },
+      (window.MTProctorOrg && MTProctorOrg.rolePillLabel) ? MTProctorOrg.rolePillLabel() : 'Giám sát Thi cử AI'
     );
     if (window.MTProctorOrg) {
       var unsubHdr = MTProctorOrg.onChange(function () {
-        if (rolePill.isConnected) rolePill.textContent = MTProctorOrg.roleBadgeLabel();
+        if (rolePill.isConnected) rolePill.textContent = MTProctorOrg.rolePillLabel();
       });
       if (App.onLeave) App.onLeave(unsubHdr);
     }
@@ -428,7 +428,12 @@
           : h('div', { class: 'card' }, 'Đang nạp mô-đun phân quyền trường học…');
       }],
       ['video', 'Video quay sẵn', function () { return videoPanel(false); }],
-      ['saved', 'Đã lưu của tôi', function () { return window.MTCloudUI ? MTCloudUI.historyPanel() : h('div'); }]
+      ['saved', 'Đã lưu của tôi', function () {
+        var wrap = h('div', { class: 'col', style: { gap: '12px' } });
+        if (window.MTCloudUI) wrap.appendChild(MTCloudUI.bar());
+        if (window.MTCloudUI) wrap.appendChild(MTCloudUI.historyPanel());
+        return wrap;
+      }]
     ];
 
     function pick(i) {
@@ -454,7 +459,6 @@
     }
     pick(startIdx);
 
-    if (window.MTCloudUI) { root.appendChild(MTCloudUI.bar()); root.appendChild(h('div', { style: { height: '10px' } })); }
     root.appendChild(tabs);
     root.appendChild(h('div', { style: { height: '12px' } }));
     root.appendChild(body);
